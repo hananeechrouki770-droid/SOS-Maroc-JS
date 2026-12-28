@@ -1,0 +1,16 @@
+/* Mouvement réduit et impression : toujours en dernier */
+
+/* Mouvement réduit */
+/* Respecte le réglage « réduire les animations » du système */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .intro { display: none; }
+}
+
+/* Impression */
+/* Sur papier : menus et boutons masqués */
+@media print {
+  .sidebar, .topbar, .intro, .toast, .no-print, .progress { display: none !important; }
+  .content { padding-inline-start: 0 !important; }
+}

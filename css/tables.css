@@ -1,0 +1,30 @@
+/* Tableaux */
+
+/* Tableaux : lignes empilées en fiches sous 768 px */
+.table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.table th { padding: 13px 16px; text-align: start; font-size: 13px; font-weight: 700; color: var(--muted); background: #f3fafe; border-block: 1px solid var(--line); white-space: nowrap; }
+.table td { padding: 14px 16px; border-bottom: 1px solid #d9eefc; vertical-align: middle; }
+.table th:first-child, .table td:first-child { padding-inline-start: 24px; }
+.table th:last-child, .table td:last-child { padding-inline-end: 24px; }
+.table tbody tr { transition: background-color .2s; }
+.table tbody tr:hover { background: #f3fafe; }
+.table tbody tr:last-child td { border-bottom: 0; }
+/* Colonnes de nombres alignées à droite */
+.table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Téléphone : les titres sont cachés, chaque cellule affiche le sien grâce à data-label. */
+@media (max-width: 767.98px) {
+  .table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table--stack, .table--stack tbody, .table--stack tr, .table--stack td { display: block; width: 100%; }
+  .table--stack tr { padding: 16px 18px; border-top: 1px solid var(--line); }
+  .table--stack td, .table--stack td:first-child, .table--stack td:last-child { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 6px 0; border: 0; text-align: end; }
+  .table--stack td::before { content: attr(data-label); color: var(--muted); font-size: 13.5px; font-weight: 600; text-align: start; }
+  .table--stack td.lead { padding-bottom: 12px; text-align: start; }
+  .table--stack td.lead::before { display: none; }
+}
+
+/* Les noms et emails gardent une largeur lisible dans les tableaux. */
+@media (min-width: 768px) {
+  .table td.lead { min-width: 250px; }
+  .table td, .table th { padding-inline: 12px; }
+}

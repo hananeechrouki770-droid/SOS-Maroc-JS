@@ -1,0 +1,47 @@
+/* Texte, liens, logo et écran d’ouverture */
+
+/* Base */
+/* scroll-padding-top : une ancre ne se cache pas derrière l'en-tête fixe. */
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+body {
+  font-family: Manrope, system-ui, "Segoe UI", sans-serif;
+  background: #fff;
+  color: var(--navy);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* Coupe les lignes des titres et des textes de façon équilibrée */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: rgba(22, 139, 210, .25); }
+/* Contour visible pour la navigation au clavier */
+:focus-visible { outline: 3px solid rgba(22, 139, 210, .65); outline-offset: 3px; border-radius: 10px; }
+.on-dark :focus-visible { outline-color: #fff; }
+
+/* Lien « Aller au contenu » : caché, il apparaît avec la touche Tab. */
+.skip-link {
+  position: fixed; left: 16px; top: -80px; z-index: 200;
+  background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 12px;
+  transition: top .2s;
+}
+.skip-link:focus { top: 16px; }
+
+/* Le logo fourni a un fond blanc : le mode « multiply » le fond dans la surface. */
+.logo { mix-blend-mode: multiply; object-fit: contain; object-position: left center; }
+
+/* Masque le contenu le temps que Tailwind s'initialise. L'animation « reveal »
+   garantit l'affichage même si un script ne se charge pas. */
+.booting .shell { opacity: 0; animation: reveal 0s 2.5s forwards; }
+@keyframes reveal { to { opacity: 1; } }
+
+/* Intro */
+.intro {
+  position: fixed; inset: 0; z-index: 150; display: grid; place-items: center;
+  background: radial-gradient(60% 60% at 50% 45%, #fff 0, #fff 40%, var(--soft) 100%);
+  animation: intro-out .5s 3.2s forwards; /* sécurité si GSAP est absent */
+}
+.intro__logo { width: min(270px, 62vw); height: auto; mix-blend-mode: multiply; }
+.intro__bar { height: 3px; margin-top: 26px; border-radius: 3px; background: #d9eefc; overflow: hidden; }
+.intro__bar span { display: block; height: 100%; background: var(--brand); transform-origin: left; animation: fill 1.2s var(--ease) both; }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes intro-out { to { opacity: 0; visibility: hidden; } }

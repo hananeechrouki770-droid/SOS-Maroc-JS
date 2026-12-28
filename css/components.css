@@ -1,0 +1,208 @@
+/* Boutons, cartes, champs, badges, photos, fenêtres */
+
+/* Surfaces */
+/* Carte blanche utilisée dans tout le site */
+.card {
+  background: #fff; border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .35s var(--ease), border-color .35s var(--ease);
+}
+.card--hover:hover { box-shadow: var(--shadow-lg); border-color: #a8d8f5; }
+/* Fond transparent et flou (barre du haut) */
+.glass {
+  background: rgba(255, 255, 255, .78);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.glass-dark {
+  background: rgba(18, 63, 95, .46); border: 1px solid rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+/* Cartes inclinées par animations.js */
+[data-tilt] { transform-style: preserve-3d; will-change: transform; }
+
+/* Boutons & contrôles */
+/* Bouton de base ; les classes btn--… changent sa couleur ou sa taille. */
+.btn {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 0 20px; border-radius: 14px;
+  font-weight: 800; font-size: 15.5px; white-space: nowrap; cursor: pointer;
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease), background-color .25s, border-color .25s;
+}
+.btn svg { width: 18px; height: 18px; flex: none; transition: transform .3s var(--ease); }
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(.98); }
+.btn:hover .move { transform: translateX(4px); }
+/* Bouton principal, avec un reflet qui passe au survol */
+.btn--primary { color: #fff; background: var(--brand-ink); box-shadow: 0 12px 24px -12px rgba(22, 139, 210, .9); }
+.btn--primary::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%);
+  transform: translateX(-100%);
+}
+.btn--primary:hover::before { transform: translateX(100%); transition: transform .8s var(--ease); }
+/* Bouton « Faire un don » : bleu sur fond blanc, blanc sur fond bleu */
+.btn--sun { color: #fff; background: var(--brand); box-shadow: 0 14px 28px -14px rgba(22, 139, 210, .95); }
+.btn--sun:hover { background: var(--fresh); }
+.on-dark .btn--sun { color: var(--navy); background: #fff; box-shadow: 0 16px 30px -16px rgba(18, 63, 95, .7); }
+.on-dark .btn--sun svg { color: var(--brand); }
+/* Bouton de suppression : le rouge est réservé aux suppressions et aux erreurs. */
+.btn--danger { color: #a32d28; background: #fff; border: 1px solid #e6bcb9; }
+.btn--danger:hover { background: #fdf3f2; }
+/* Variantes : petit, clair, contour, transparent */
+.btn--sm { min-height: 40px; padding: 0 14px; font-size: 13.5px; border-radius: 12px; gap: 7px; }
+.btn--sm svg { width: 16px; height: 16px; }
+.btn--light { color: var(--navy); background: #fff; box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .5); }
+.btn--line { color: var(--navy); background: #fff; border: 1px solid #a8d8f5; }
+.btn--line:hover { border-color: var(--brand); box-shadow: var(--shadow-sm); }
+.btn--ghost { color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .32); }
+.btn--ghost:hover { background: rgba(255, 255, 255, .2); }
+
+/* Bouton carré avec une icône */
+.icon-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border-radius: 13px; border: 1px solid var(--line); background: #fff; color: var(--navy);
+  transition: border-color .2s, background-color .2s, color .2s;
+}
+.icon-btn:hover { background: var(--soft); border-color: #a8d8f5; color: var(--brand-ink); }
+.icon-btn svg { width: 19px; height: 19px; }
+
+/* Champs de formulaire */
+.field {
+  width: 100%; min-height: 46px; padding: 0 14px; border-radius: 13px;
+  border: 1px solid #a8d8f5; background: #fff; color: var(--navy);
+  font-size: 14.5px; font-weight: 500;
+  transition: border-color .2s, box-shadow .2s;
+}
+textarea.field { padding-block: 12px; min-height: 104px; resize: vertical; }
+.field::placeholder { color: #4d708a; }
+.field--error { border-color: #c0392f; }
+.field:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(22, 139, 210, .16); }
+
+/* Étiquettes de statut */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px;
+  border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.badge svg { width: 14px; height: 14px; color: var(--brand); }
+.badge--ok { background: #d9eefc; color: #123f5f; }
+.badge--wait { background: #fff; color: #123f5f; box-shadow: inset 0 0 0 1.5px var(--pastel); }
+.badge--off { background: #f3fafe; color: #3f6480; }
+.badge--info { background: var(--soft); color: #123f5f; }
+.badge--mute { background: #f3fafe; color: #3f6480; }
+
+/* Bouton à deux choix (Montant / Nombre) */
+.segmented { display: inline-flex; padding: 4px; border-radius: 13px; background: #d9eefc; }
+.segmented button { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--muted); transition: background-color .2s, color .2s; }
+.segmented button[aria-pressed="true"] { background: #fff; color: var(--navy); box-shadow: 0 2px 8px -2px rgba(18, 63, 95, .2); }
+
+/* Barre de pourcentage */
+.meter { height: 8px; border-radius: 99px; background: #d9eefc; overflow: hidden; }
+.meter span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brand), var(--sky)); transform-origin: left; }
+
+/* Message en bas de l'écran après une action */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; z-index: 120; display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 14px 18px; border-radius: 16px;
+  background: #fff; color: var(--navy); border: 1px solid var(--pastel); font-size: 14.5px; font-weight: 700; box-shadow: var(--shadow-lg);
+  opacity: 0; visibility: hidden; transform: translate(-50%, 20px);
+  transition: opacity .3s, transform .4s var(--ease), visibility .3s;
+}
+.toast.is-open { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.toast--error { color: #8f2520; border-color: #e6bcb9; }
+.toast svg { width: 19px; height: 19px; flex: none; color: var(--brand); }
+
+/* Icônes « maison » : le toit du village sert de cadre à chaque icône */
+.house { position: relative; display: grid; place-items: center; width: 54px; height: 56px; flex: none; color: var(--c, var(--brand-ink)); }
+.house::before {
+  content: ""; position: absolute; inset: 0; background: currentColor; opacity: .14;
+  -webkit-mask: var(--house) center / 100% 100% no-repeat; mask: var(--house) center / 100% 100% no-repeat;
+  --house: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 56'%3E%3Cpath d='M27 6 48 23V50H6V23Z' stroke='%23000' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transition: opacity .3s;
+}
+.house svg { position: relative; width: 23px; height: 23px; margin-top: 9px; transition: transform .4s var(--ease); }
+.card:hover .house::before { opacity: .22; }
+.card:hover .house svg { transform: translateY(-2px) scale(1.08); }
+.house--solid { color: var(--c, var(--brand-ink)); }
+.house--solid::before, .card:hover .house--solid::before { opacity: 1; }
+.house--solid svg { color: #fff; }
+
+/* Décor animé */
+/* Bannière avec photo et voile bleu, pour que le texte blanc reste lisible */
+.photo-hero { position: relative; isolation: isolate; overflow: hidden; background: #168bd2; color: #fff; }
+.photo-hero__img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; animation: drift 22s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1.01); } to { transform: scale(1.08); } }
+.photo-hero__veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgba(22, 139, 210, .94) 8%, rgba(22, 139, 210, .74) 42%, rgba(105, 185, 236, .12) 82%); }
+.photo-hero__veil--up { background: linear-gradient(0deg, rgba(22, 139, 210, .94) 4%, rgba(22, 139, 210, .5) 40%, rgba(105, 185, 236, .08) 80%); }
+.photo-hero__veil--flat { background: linear-gradient(120deg, rgba(22, 139, 210, .88), rgba(22, 139, 210, .74)); }
+@media (max-width: 639.98px) { .photo-hero__veil { background: linear-gradient(0deg, rgba(22, 139, 210, .95) 20%, rgba(22, 139, 210, .72) 65%, rgba(22, 139, 210, .4)); } }
+
+/* La photo s'agrandit doucement au survol. */
+.photo-card img { transition: transform .8s var(--ease); }
+.photo-card:hover img { transform: scale(1.06); }
+
+/* Choix du type de don */
+.choice { position: relative; display: block; cursor: pointer; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); background: #fff; transition: border-color .2s, box-shadow .2s; }
+.choice img { width: 100%; height: 112px; object-fit: cover; }
+.choice > span { display: block; padding: 12px 14px; font-size: 14.5px; font-weight: 700; }
+.choice__tick { position: absolute; top: 10px; inset-inline-end: 10px; width: 28px; height: 28px; padding: 3px; border-radius: 50%; color: #fff; background: var(--brand-ink); opacity: 0; transform: scale(.6); transition: .25s var(--ease); }
+.choice:hover { border-color: #69b9ec; }
+/* Type choisi : bordure bleue et coche */
+.choice:has(input:checked) { border-color: var(--brand-ink); box-shadow: 0 0 0 4px rgba(22, 139, 210, .16); }
+.choice:has(input:checked) .choice__tick { opacity: 1; transform: none; }
+.choice:has(input:focus-visible) { outline: 3px solid rgba(22, 139, 210, .65); outline-offset: 3px; }
+
+/* Connexion, notifications */
+/* Onglets Donateur / Administrateur */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 16px; background: #d9eefc; }
+.tabs a { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--muted); transition: .2s; }
+.tabs a svg { width: 18px; height: 18px; }
+.tabs a[aria-current] { background: #fff; color: var(--brand-ink); box-shadow: 0 3px 10px -3px rgba(18, 63, 95, .25); }
+/* Message d'erreur */
+.alert { display: flex; gap: 10px; align-items: center; padding: 13px 16px; border-radius: 13px; background: #fbe7e6; color: #8f2520; font-size: 14.5px; font-weight: 600; }
+.alert svg { width: 19px; height: 19px; flex: none; }
+/* Pastille du nombre de notifications */
+.count { display: grid; place-items: center; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 12.5px; font-weight: 800; }
+.count[hidden] { display: none; }
+/* Carte d'une notification non lue */
+.card--new { border-color: #69b9ec; background: linear-gradient(100deg, #d9eefc, #fff 45%); }
+
+/* Cadre d'un graphique : sa hauteur est fixée dans le HTML. */
+.chart-box { position: relative; width: 100%; }
+.chart-box canvas { position: absolute; inset: 0; }
+
+/* Accueil et espaces : palette « bleu frais et blanc pur » */
+/* Lien souligné dans un texte */
+.link { color: var(--navy); text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: 2px; text-underline-offset: 4px; transition: text-decoration-color .2s; }
+.link:hover { text-decoration-color: var(--brand); }
+/* Boutons des tableaux : petit, accepter, supprimer */
+.icon-btn--sm { width: 40px; height: 40px; border-radius: 12px; }
+.icon-btn--sm svg { width: 17px; height: 17px; }
+.icon-btn--go { color: #fff; background: var(--brand); border-color: var(--brand); }
+.icon-btn--go:hover { color: #fff; background: var(--fresh); border-color: var(--fresh); }
+.icon-btn--danger { color: #a32d28; }
+.icon-btn--danger:hover { color: #a32d28; background: #fdf3f2; border-color: #e6bcb9; }
+/* Choix de l'icône d'un type de don */
+.icon-pick { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; border: 2px solid var(--line); cursor: pointer; transition: .2s; }
+.icon-pick svg { width: 22px; height: 22px; }
+.icon-pick:hover { border-color: var(--sky); }
+.icon-pick:has(:checked) { border-color: var(--brand); background: var(--soft); color: var(--brand); }
+.icon-pick:has(:focus-visible) { outline: 3px solid rgba(22, 139, 210, .65); outline-offset: 2px; }
+input[type="file"].field { padding: 9px 12px; }
+.table tfoot td { background: var(--mist); border-top: 1px solid var(--line); }
+
+/* Choix du mois dans les rapports */
+.months { display: flex; flex-wrap: wrap; gap: 4px; }
+.months a { display: grid; place-items: center; min-height: 44px; padding: 0 13px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--muted); transition: background-color .2s, color .2s; }
+.months a:hover { background: var(--soft); color: var(--navy); }
+.months a[aria-current] { background: var(--brand); color: #fff; }
+
+/* Fenêtre de confirmation */
+.dialog { width: min(430px, calc(100vw - 32px)); margin: auto; padding: 28px; border: 0; border-radius: 26px; color: var(--navy); box-shadow: 0 40px 90px -30px rgba(18, 63, 95, .55); }
+.dialog::backdrop { background: rgba(18, 63, 95, .45); backdrop-filter: blur(4px); }
+.dialog[open] { animation: pop .35s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.95); } }
+
+/* Barre de progression de la lecture, en haut de l'accueil */
+.progress { position: fixed; inset: 0 0 auto; z-index: 90; height: 4px; background: linear-gradient(90deg, var(--brand), var(--sky)); transform: scaleX(0); transform-origin: left; }

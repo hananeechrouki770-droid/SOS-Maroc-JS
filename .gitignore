@@ -1,0 +1,3 @@
+# Journaux de plantage Java (informations sur le PC)
+hs_err_pid*.log
+replay_pid*.log

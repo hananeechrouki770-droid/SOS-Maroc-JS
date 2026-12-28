@@ -1,0 +1,120 @@
+/* Sections de la page d’accueil */
+
+/* Héros : le titre au centre, puis un village dont chaque maison est une photo */
+.hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: min(100svh, 960px); padding-top: 128px; color: #fff; text-align: center; background: linear-gradient(180deg, #168bd2 0 52%, #399fe0 72%, #69b9ec 90%); }
+.hero__text { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+.hero__title { font-size: clamp(38px, 5.2vw, 72px); line-height: 1.05; font-weight: 800; letter-spacing: -.035em; }
+.hero__village { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 1.4vw, 22px); margin-top: 44px; padding: 0 16px; }
+/* La forme de maison (toit du logo) est un masque SVG appliqué à la photo. */
+.home { position: relative; flex: 0 1 auto; overflow: hidden; background: var(--pastel); --home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 620' preserveAspectRatio='none'%3E%3Cpath d='M270 40 500 214V700H40V214Z' stroke='%23000' stroke-width='76' stroke-linejoin='round'/%3E%3C/svg%3E"); -webkit-mask: var(--home) center / 100% 100% no-repeat; mask: var(--home) center / 100% 100% no-repeat; }
+.home img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
+.home:hover img { transform: scale(1.06); }
+.home--s { width: 200px; height: clamp(150px, 27vh, 250px); }
+.home--m { width: 250px; height: clamp(190px, 35vh, 330px); }
+.home--l { width: 330px; height: clamp(240px, 44vh, 410px); }
+/* Silhouettes de maisons au fond : une image SVG répétée qui se déplace lentement */
+.skyline { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 150px; opacity: .3; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 90'%3E%3Cpath fill='%23fff' d='M0 90V62L42 32 84 62V50L138 12 192 50V68L228 42 264 68V54L322 16 380 54V64L430 34 480 62V90Z'/%3E%3C/svg%3E") 0 100% / 800px 150px repeat-x; animation: village 95s linear infinite; }
+@keyframes village { to { background-position-x: 800px; } }
+/* Téléphone : trois maisons au lieu de cinq */
+@media (max-width: 767.98px) { .hero { min-height: 0; padding-top: 112px; } .home--s { display: none; } .home--m { width: 30%; height: 170px; } .home--l { width: 40%; height: 230px; } }
+
+/* En un coup d'œil : mosaïque de cases de tailles différentes */
+.mosaic { display: grid; grid-auto-flow: dense; gap: 16px; }
+.tile { position: relative; overflow: hidden; border-radius: 28px; padding: 26px; text-align: start; }
+.tile__label { font-weight: 700; }
+.tile__big { font-size: clamp(34px, 3.6vw, 52px); line-height: 1.15; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+.tile--money { display: flex; flex-direction: column; background: var(--brand); color: #fff; }
+.tile__bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: auto; padding-top: 24px; box-sizing: content-box; }
+.tile__bars span { flex: 1; border-radius: 6px 6px 0 0; background: rgba(255, 255, 255, .55); transition: background-color .2s; }
+.tile__bars span:hover { background: #fff; }
+.tile__axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .5); font-size: 13.5px; font-weight: 700; }
+.tile--soft { display: flex; flex-direction: column; justify-content: flex-end; background: var(--soft); }
+.tile--soft .house { margin-bottom: auto; }
+.tile--soft .tile__big { margin-top: 18px; }
+.tile--photo { display: block; min-height: 280px; color: #fff; }
+.tile--photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; }
+.tile__caption { position: absolute; inset: auto 0 0; padding: 70px 26px 22px; font-weight: 700; background: linear-gradient(0deg, rgba(18, 63, 95, .88), rgba(18, 63, 95, 0)); }
+.tile__caption b { display: block; font-size: 26px; line-height: 1.2; font-weight: 800; }
+.tile--ask { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 190px; border: 2px solid var(--pastel); background: #fff; color: var(--muted); cursor: pointer; transition: border-color .2s, box-shadow .3s; }
+.tile--ask svg { color: var(--brand); }
+.tile--ask b { display: block; color: var(--navy); font-size: 22px; font-weight: 800; }
+.tile--ask:hover { border-color: var(--brand); box-shadow: var(--shadow-lg); }
+@media (min-width: 640px) { .mosaic { grid-template-columns: 1fr 1fr; } .tile--money, .tile--photo { grid-column: span 2; } }
+@media (min-width: 1100px) { .mosaic { grid-template-columns: 1.65fr 1fr 1.25fr; grid-template-rows: 1fr 1fr; } .tile--money { grid-area: 1 / 1 / 3 / 2; padding: 34px; } .tile--money .tile__big { font-size: 58px; } .tile__bars { height: 150px; } .tile--soft { grid-area: 1 / 2; } .tile--ask { grid-area: 2 / 2; } .tile--photo { grid-area: 1 / 3 / 3 / 4; } }
+
+/* Missions : panneaux photo qui s'ouvrent au survol, au clic ou au clavier */
+.panels { display: flex; gap: 14px; height: 520px; }
+.panel { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 28px; text-align: start; color: #fff; background: var(--brand); transition: flex-grow .7s var(--ease); }
+.panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+.panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(22, 139, 210, .96) 6%, rgba(22, 139, 210, .55) 42%, rgba(22, 139, 210, .08) 78%); }
+/* Icône, titre et texte du panneau */
+.panel__in { position: absolute; z-index: 1; inset-inline: 18px 12px; bottom: 24px; display: block; }
+.panel__icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; border-radius: 16px; background: #fff; color: var(--brand); }
+.panel__title { display: block; font-size: 16px; line-height: 1.2; font-weight: 800; }
+.panel__text { display: grid; grid-template-rows: 0fr; opacity: 0; font-size: 18px; line-height: 1.5; font-weight: 700; transition: grid-template-rows .6s var(--ease), opacity .4s; }
+.panel__text > span { overflow: hidden; }
+/* Panneau ouvert : plus large, titre plus grand et texte visible */
+.panel[aria-expanded="true"] { flex-grow: 2.5; }
+.panel[aria-expanded="true"] img { transform: scale(1.05); }
+.panel[aria-expanded="true"] .panel__title { font-size: 28px; }
+.panel[aria-expanded="true"] .panel__text { grid-template-rows: 1fr; opacity: 1; margin-top: 10px; max-width: 420px; }
+/* Écran moyen ou petit : panneaux empilés */
+@media (max-width: 1279.98px) { .panel__title { font-size: 19px; } .panels { flex-direction: column; height: auto; } .panel { flex: none; height: 118px; transition: height .6s var(--ease); } .panel[aria-expanded="true"] { height: 330px; } .panel__in { bottom: 18px; } .panel:not([aria-expanded="true"]) .panel__in { display: flex; align-items: center; gap: 14px; bottom: 33px; } .panel:not([aria-expanded="true"]) .panel__icon { margin: 0; flex: none; } .panel:not([aria-expanded="true"]) .panel__text { display: none; } }
+
+/* Choix du geste */
+.gift { display: grid; gap: 24px; }
+/* Grand écran : le résumé reste visible pendant le défilement. */
+@media (min-width: 1024px) { .gift { grid-template-columns: 1.7fr 1fr; align-items: start; } .gift__side { position: sticky; top: 116px; } }
+.gift .choice img { height: 150px; }
+/* Montants proposés */
+.amount { display: grid; place-items: center; min-height: 54px; border-radius: 15px; border: 2px solid var(--pastel); background: #fff; font-weight: 800; cursor: pointer; transition: .2s; }
+.amount:hover { border-color: var(--brand); }
+.amount:has(:checked) { background: var(--brand); border-color: var(--brand); color: #fff; transform: scale(1.03); }
+.amount:has(:focus-visible) { outline: 3px solid rgba(22, 139, 210, .65); outline-offset: 2px; }
+/* Photo agrandie au survol */
+.choice:hover img { transform: scale(1.06); }
+.choice img { transition: transform .8s var(--ease); }
+.choice > span { position: relative; background: #fff; }
+
+/* Étapes */
+.steps { position: relative; }
+/* Ligne verticale qui relie les étapes */
+.steps::before { content: ""; position: absolute; inset-inline-start: 25px; top: 26px; bottom: 40px; width: 3px; border-radius: 3px; background: linear-gradient(var(--brand), var(--pastel)); }
+.steps li { position: relative; display: flex; gap: 20px; }
+.steps li > span { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 19px; font-weight: 800; border: 5px solid #fff; box-shadow: 0 0 0 2px var(--pastel); }
+
+/* Villages : frise des années, puis photo et détail du village choisi */
+.years { display: grid; grid-template-columns: repeat(6, 1fr); position: relative; margin-bottom: 28px; }
+.years::before { content: ""; position: absolute; left: 0; right: 0; top: 57px; height: 3px; border-radius: 3px; background: var(--pastel); }
+.years button { position: relative; padding: 4px 0 14px; padding-inline-end: 8px; border-radius: 14px; text-align: start; color: var(--muted); cursor: pointer; transition: color .2s; }
+.years button::before { content: ""; display: block; position: absolute; top: 48px; inset-inline-start: 0; width: 21px; height: 21px; border-radius: 50%; border: 4px solid var(--pastel); background: #fff; transition: .25s var(--ease); }
+.years b { display: block; height: 40px; margin-bottom: 38px; font-size: clamp(20px, 2.3vw, 32px); font-weight: 800; letter-spacing: -.02em; }
+.years span { font-size: 15.5px; font-weight: 700; }
+.years button:hover, .years [aria-selected="true"] { color: var(--navy); }
+.years button:focus-visible { outline-offset: -3px; }
+.years [aria-selected="true"]::before { border-color: var(--brand); background: var(--brand); box-shadow: 0 0 0 6px var(--soft); }
+.years [aria-selected="true"] b { color: var(--brand); }
+.village { display: grid; overflow: hidden; border-radius: 32px; background: var(--soft); }
+.village[hidden] { display: none; }
+.village__photo { position: relative; min-height: 280px; overflow: hidden; }
+.village__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.village__photo figcaption { position: absolute; inset-inline-start: 18px; bottom: 16px; padding: 6px 12px; border-radius: 10px; background: #fff; font-size: 13.5px; font-weight: 700; }
+.village__text { padding: 28px 24px 32px; }
+.village__facts { display: flex; gap: 36px; margin-top: 26px; }
+.village__facts dt { font-size: 14.5px; color: var(--muted); }
+.village__facts dd { font-size: 32px; line-height: 1.2; font-weight: 800; }
+@media (min-width: 1024px) { .village { grid-template-columns: 1.45fr 1fr; min-height: 500px; } .village__text { align-self: center; padding: 48px; } }
+/* Téléphone : la frise défile de gauche à droite. */
+@media (max-width: 767.98px) { .years { grid-template-columns: repeat(6, 128px); margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scrollbar-width: none; } .years::before { width: 768px; inset-inline: 20px auto; } }
+
+/* Questions : champ de saisie et questions fréquentes */
+.ask { display: flex; gap: 8px; padding: 8px; border: 2px solid var(--pastel); border-radius: 20px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.ask:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(22, 139, 210, .16); }
+.ask input { flex: 1; width: 100%; min-width: 0; padding: 0 14px; border-radius: 12px; font-size: 17px; outline: none; }
+.ask input::placeholder { color: #4d708a; }
+.asked { border-top: 1px solid var(--pastel); }
+.asked li { border-bottom: 1px solid var(--pastel); }
+.asked button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 10px 6px; border-radius: 10px; font-size: 18px; font-weight: 700; text-align: start; cursor: pointer; transition: color .2s, padding .3s var(--ease); }
+.asked button:hover { color: var(--brand); padding-inline: 14px; }
+.asked svg { flex: none; width: 20px; height: 20px; color: var(--brand); }
+.asked [dir="auto"]:dir(rtl) svg { transform: scaleX(-1); }

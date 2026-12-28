@@ -1,0 +1,42 @@
+/* Choix de la langue et affichage de l'arabe, de droite à gauche */
+
+/* Menu */
+.lang { position: relative; flex: none; }
+.lang__button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 8px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
+.lang__button:hover, .lang__button[aria-expanded="true"] { background: var(--soft); }
+.lang__button svg { width: 16px; height: 16px; color: var(--brand); }
+.lang__button .lang__arrow { width: 13px; height: 13px; transition: transform .25s var(--ease); }
+.lang__button[aria-expanded="true"] .lang__arrow { transform: rotate(180deg); }
+.lang__list { position: absolute; z-index: 70; top: calc(100% + 8px); inset-inline-end: 0; display: grid; min-width: 112px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow-lg); }
+.lang__list a, .lang__row a { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 12px; color: var(--navy); font-weight: 700; }
+.lang__list a:hover, .lang__row a:hover { background: var(--mist); }
+.lang__list a[aria-current], .lang__row a[aria-current] { background: var(--soft); font-weight: 800; }
+/* Liste compacte ; dans le menu du téléphone, les liens restent grands pour le doigt. */
+.lang__list a { min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; }
+/* Version en ligne, dans le menu du téléphone */
+.lang__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.lang__row a { justify-content: center; }
+/* Écran tactile : zone d'appui un peu plus haute */
+@media (pointer: coarse) { .lang__button, .lang__list a { min-height: 44px; } }
+
+/* Arabe : police adaptée. Un espacement entre les lettres casserait les mots. */
+[lang="ar"], [lang="ar"] body { font-family: "IBM Plex Sans Arabic", Manrope, system-ui, sans-serif; }
+[dir="rtl"] * { letter-spacing: 0 !important; }
+[dir="rtl"] .hero__title, [dir="rtl"] .message__text, [dir="rtl"] h1, [dir="rtl"] h2 { line-height: 1.35; }
+[dir="rtl"] .hero__title { font-size: clamp(34px, 4.6vw, 64px); }
+/* Téléphones, emails et codes se lisent toujours de gauche à droite. */
+[dir="rtl"] :is(a[href^="tel:"], a[href^="mailto:"], .ltr) { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="password"]) { direction: ltr; text-align: right; }
+/* Flèches et images orientées : effet miroir */
+[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left, .lucide-send, .lucide-log-out) { transform: scaleX(-1); }
+[dir="rtl"] .logo { object-position: right center; }
+[dir="rtl"] :is(.progress, .meter span, .intro__bar span) { transform-origin: right; }
+/* Bannières : le voile bleu passe à droite, sous le texte. */
+[dir="rtl"] .photo-hero__veil:not(.photo-hero__veil--up, .photo-hero__veil--flat) { transform: scaleX(-1); }
+/* Chiffres des cartes : un peu plus petits, « درهم » est plus large que « DH ». */
+[dir="rtl"] [data-stat] [data-count] { font-size: 27px; line-height: 1.5; }
+@media (max-width: 1023.98px) { [dir="rtl"] .sidebar:not(.is-open) { transform: translateX(104%); } }
+/* L'anneau, les graphiques et leurs axes gardent leur sens. */
+[dir="rtl"] :is(.orbit__scene, .orbit__bar, canvas) { direction: ltr; }
+[dir="rtl"] :is(.orbit__play, .orbit__btn > span) { direction: rtl; }
+[dir="rtl"] .orbit__bar svg { transform: none; }

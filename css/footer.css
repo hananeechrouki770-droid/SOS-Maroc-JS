@@ -1,0 +1,45 @@
+/* Pied de page de l’accueil */
+
+/* Pied de page */
+.footer { background: #fff; color: var(--muted); font-size: 16px; line-height: 1.6; }
+.footer ul { margin: 0; padding: 0; list-style: none; }
+/* Une colonne par défaut (téléphone) ; 2 puis 4 colonnes plus bas dans ce fichier */
+.footer__main { display: grid; gap: 40px; max-width: 1320px; margin: 0 auto; padding: 56px 20px; }
+.footer__logo { display: inline-block; border-radius: 10px; }
+.footer__logo img { display: block; width: 176px; height: auto; }
+.footer__slogan { max-width: 300px; margin: 20px 0 0; }
+.footer__title { margin: 0 0 12px; color: var(--navy); font-size: 16px; font-weight: 800; }
+/* Liens soulignés au survol */
+.footer__link { display: inline-block; padding: 8px 0; color: inherit; text-decoration: underline transparent 2px; text-underline-offset: 4px; transition: color .2s, text-decoration-color .2s; }
+.footer__link:hover { color: var(--navy); text-decoration-color: var(--sky); }
+.footer a:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; border-radius: 8px; }
+
+/* Réseaux sociaux */
+.footer .footer__social { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.footer__social a, .footer__social span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--soft); color: var(--navy); transition: background-color .2s, color .2s; }
+.footer__social a:hover { background: var(--brand); color: #fff; }
+.footer__social svg { width: 20px; height: 20px; }
+
+/* Adresse, téléphone, email */
+.footer__contact { display: grid; gap: 16px; font-style: normal; }
+.footer__contact p { display: flex; gap: 12px; margin: 0; }
+.footer__contact svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--brand); }
+.footer__contact span { min-width: 0; overflow-wrap: anywhere; }
+.footer__contact b { display: block; color: var(--navy); font-size: 14px; }
+.footer__contact .footer__link { padding: 2px 0; }
+
+/* Ligne du bas */
+.footer__bottom { display: flex; flex-direction: column; gap: 14px; max-width: 1320px; margin: 0 auto; padding: 22px 20px 28px; border-top: 1px solid var(--line); font-size: 14px; }
+.footer__bottom p { margin: 0; }
+.footer__bottom ul { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+
+/* Tablette : 2 colonnes */
+@media (min-width: 640px) {
+  .footer__main { grid-template-columns: 1fr 1fr; padding-inline: 32px; }
+  .footer__bottom { padding-inline: 32px; }
+}
+/* Ordinateur : 4 colonnes */
+@media (min-width: 1024px) {
+  .footer__main { grid-template-columns: 1.5fr 1fr 1fr 1.3fr; }
+  .footer__bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+}
