@@ -1,64 +1,86 @@
 /*
- * Création d'un fichier CSV : un simple texte, avec une ligne par élément et des colonnes séparées par « ; ».
- * Excel en français attend le point-virgule, car la virgule y sert aux nombres décimaux.
+ * Export CSV : un fichier texte, avec une ligne par élément.
+ * Les colonnes sont séparées par « ; », car Excel en français utilise la virgule pour les nombres.
  */
 
-/** Prépare une valeur pour le CSV. */
+/** Prépare une valeur avant de la mettre dans le fichier. */
 function csvCellule(valeur) {
-  // Un nombre ne pose aucun problème.
+  if (valeur === null || valeur === undefined) return '';
   if (typeof valeur === 'number') return String(valeur);
-  let texte = String(valeur ?? '');
-  // Un texte qui commence par = + - @ serait lu comme une formule par Excel : l'apostrophe l'en empêche.
-  if (/^[=+\-@\t\r]/.test(texte)) texte = "'" + texte;
-  // Point-virgule, guillemet ou retour à la ligne : le texte est mis entre guillemets, et les siens sont doublés.
-  if (/[;"\r\n]/.test(texte)) texte = '"' + texte.replaceAll('"', '""') + '"';
+
+  let texte = String(valeur);
+
+  // Sécurité : Excel lit un texte qui commence par = + - @ comme une formule. L'apostrophe l'empêche.
+  const signesDangereux = ['=', '+', '-', '@', '\t', '\r'];
+  if (signesDangereux.includes(texte[0])) {
+    texte = "'" + texte;
+  }
+
+  // Un texte qui contient ; ou " ou un retour à la ligne doit être entre guillemets.
+  if (texte.includes(';') || texte.includes('"') || texte.includes('\n') || texte.includes('\r')) {
+    texte = '"' + texte.replaceAll('"', '""') + '"';
+  }
   return texte;
 }
 
-/** Texte complet du fichier. titres : noms des colonnes. lignes : tableau de tableaux. */
+/** Fabrique tout le texte du fichier : les titres, puis une ligne par élément. */
 function csvTexte(titres, lignes) {
-  return [titres, ...lignes].map((ligne) => ligne.map(csvCellule).join(';')).join('\r\n');
+  let texte = titres.join(';');
+  for (const ligne of lignes) {
+    const cellules = ligne.map(csvCellule);
+    texte += '\r\n' + cellules.join(';');
+  }
+  return texte;
 }
 
-/** Fabrique le fichier et le télécharge. */
+/** Crée le fichier et le télécharge. */
 function csv(nom, titres, lignes) {
-  // \uFEFF, au début du fichier, indique à Excel que les accents sont en UTF-8.
-  const blob = new Blob(['\uFEFF' + csvTexte(titres, lignes)], { type: 'text/csv;charset=utf-8' });
+  // \uFEFF indique à Excel que le fichier est en UTF-8 : les accents s'affichent bien.
+  const contenuDuFichier = '\uFEFF' + csvTexte(titres, lignes);
+  const blob = new Blob([contenuDuFichier], { type: 'text/csv;charset=utf-8' });
   telechargerBlob(nom + '.csv', blob);
 }
 
 /** Bouton « Exporter en CSV » des pages Donations et Rapports. */
-function csvDons(dons, nom = 'donations-' + aujourdhui()) {
-  // Map : retrouve vite un donateur par son identifiant.
-  const users = new Map(db().users.map((u) => [u.id, u]));
+function csvDons(dons, nom) {
+  const titres = ['Référence', 'Date', 'Donateur', 'Email', 'Type de don', 'Montant (DH)', 'Statut'];
   const types = cats();
-  const lignes = dons.map((d) => [
-    'DON-' + d.id,
-    d.created_at.slice(0, 10),
-    users.get(d.user_id).name,
-    users.get(d.user_id).email,
-    types[d.category].name,
-    d.amount,
-    STATUTS[d.status][2]
-  ]);
-  csv(nom, ['Référence', 'Date', 'Donateur', 'Email', 'Type de don', 'Montant (DH)', 'Statut'], lignes);
+  // Donateurs rangés par identifiant : donateurs[12] donne directement le donateur 12.
+  const donateurs = {};
+  for (const u of db().users) {
+    donateurs[u.id] = u;
+  }
+  const lignes = [];
+  for (const don of dons) {
+    const donateur = donateurs[don.user_id];
+    lignes.push([
+      'DON-' + don.id,
+      don.created_at.slice(0, 10),
+      donateur.name,
+      donateur.email,
+      types[don.category].name,
+      don.amount,
+      STATUTS[don.status][2]
+    ]);
+  }
+  csv(nom, titres, lignes);
 }
 
 /** Bouton « Exporter en CSV » de la page Donateurs. */
 function csvDonateurs(donateurs) {
-  const lignes = donateurs.map((u) => [
-    u.name,
-    u.email,
-    u.phone,
-    u.city,
-    u.type,
-    u.created_at.slice(0, 10),
-    u.given,
-    STATUTS[u.status][2]
-  ]);
-  csv(
-    'donateurs-' + aujourdhui(),
-    ['Nom', 'Email', 'Téléphone', 'Ville', 'Type', 'Inscription', 'Total donné (DH)', 'Statut'],
-    lignes
-  );
+  const titres = ['Nom', 'Email', 'Téléphone', 'Ville', 'Type', 'Inscription', 'Total donné (DH)', 'Statut'];
+  const lignes = [];
+  for (const u of donateurs) {
+    lignes.push([
+      u.name,
+      u.email,
+      u.phone,
+      u.city,
+      u.type,
+      u.created_at.slice(0, 10),
+      u.given,
+      STATUTS[u.status][2]
+    ]);
+  }
+  csv('donateurs-' + aujourdhui(), titres, lignes);
 }

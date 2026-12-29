@@ -7,17 +7,22 @@ function donsFiltres() {
   const type = get('type');
   const status = get('status');
   // Copie de la liste : chaque filtre rempli enlève des lignes.
-  let dons = [...db().donations];
+  let dons = db().donations.slice();
 
   // « DON-125 » ou « 125 » : recherche par référence. Un autre texte : recherche du donateur.
-  const ref = /^(?:DON-?)?(\d+)$/i.exec(q);
-  if (ref) {
-    dons = dons.filter((d) => d.id === Number(ref[1]));
+  let reference = q.toUpperCase();
+  if (reference.startsWith('DON-')) reference = reference.slice(4);
+  else if (reference.startsWith('DON')) reference = reference.slice(3);
+  if (/^\d+$/.test(reference)) {
+    dons = dons.filter((d) => d.id === Number(reference));
   } else if (q) {
-    const search = simple(q);
-    const trouves = db().users.filter((u) => simple(u.name + '\n' + u.email).includes(search));
-    const ids = new Set(trouves.map((u) => u.id));
-    dons = dons.filter((d) => ids.has(d.user_id));
+    const recherche = simple(q);
+    // trouves[id] vaut true pour chaque donateur qui correspond.
+    const trouves = {};
+    for (const u of db().users) {
+      if (simple(u.name).includes(recherche) || simple(u.email).includes(recherche)) trouves[u.id] = true;
+    }
+    dons = dons.filter((d) => trouves[d.user_id]);
   }
   if (cats()[type]) dons = dons.filter((d) => d.category === type);
   if (/^\d{4}-\d{2}$/.test(month)) dons = dons.filter((d) => d.created_at.startsWith(month));
@@ -25,18 +30,26 @@ function donsFiltres() {
   return dons.sort((a, b) => b.id - a.id);
 }
 
-/** Barre des statuts : une partie de couleur par statut, avec sa légende. */
+/** Barre des statuts : une partie de couleur par statut, avec sa légende. parts : liste de [texte, nombre, couleur]. */
 function barreStatuts(parts, total, y) {
+  let barre = '';
+  let legende = '';
+  for (const part of parts) {
+    const texte = part[0];
+    const nombre = part[1];
+    const couleur = part[2];
+    let pourcentage = 0;
+    if (total > 0) pourcentage = Math.round((nombre / total) * 100);
+    if (nombre > 0) {
+      barre += `<span class="h-full rounded-md" style="flex:${nombre};background:${couleur}"></span>`;
+    }
+    legende += `<li class="flex items-center gap-3 text-sm"><span class="w-3 h-3 rounded-[4px]" style="background:${couleur}"></span><span class="text-muted">${texte}</span><b class="tabular-nums">${n(nombre)}</b><span class="text-muted">(${pourcentage}%)</span></li>`;
+  }
   return `<section data-aos="fade-up"><div class="card p-5 sm:p-7 grid lg:grid-cols-[auto_1fr] gap-x-12 gap-y-5 items-center">
     <div><h2 class="text-lg font-extrabold">Statut des dons</h2><p class="mt-1 text-sm text-muted">${n(total)} dons en ${y}</p></div>
     <div>
-      <div class="flex gap-[3px] h-4" aria-hidden="true">${parts
-        .filter(([, v]) => v)
-        .map(
-          ([, v, color]) => `<span class="h-full rounded-md" style="flex:${v};background:${color}"></span>`
-        )
-        .join('')}</div>
-    <ul class="mt-4 flex flex-wrap gap-x-8 gap-y-2">${parts.map(([text, v, color]) => `<li class="flex items-center gap-3 text-sm"><span class="w-3 h-3 rounded-[4px]" style="background:${color}"></span><span class="text-muted">${text}</span><b class="tabular-nums">${n(v)}</b><span class="text-muted">(${total ? Math.round((v / total) * 100) : 0}%)</span></li>`).join('')}</ul></div>
+      <div class="flex gap-[3px] h-4" aria-hidden="true">${barre}</div>
+    <ul class="mt-4 flex flex-wrap gap-x-8 gap-y-2">${legende}</ul></div>
   </div></section>`;
 }
 
@@ -46,76 +59,87 @@ page('donations', {
   show(u) {
     const y = statsYear();
     const d = chartData(y);
-    const sum = somme(d.amount);
+
+    // ----- Chiffres de l'année -----
     const donsAnnee = db().donations.filter((x) => annee(x) === y);
-    const accepte = donsAnnee.filter((x) => x.status === 'accepte').length;
-    const en_attente = donsAnnee.filter((x) => x.status === 'en_attente').length;
-    const refuse = donsAnnee.filter((x) => x.status === 'refuse').length;
     const total = donsAnnee.length;
-    const p = paginer(donsFiltres());
-    const search = filters(
-      'Référence ou donateur',
-      select('type', [['', 'Tous les types'], ...catOptions()], get('type'), 'Type') +
-        select(
-          'status',
-          [
-            ['', 'Tous les statuts'],
-            ['en_attente', 'En attente'],
-            ['accepte', 'Accepté'],
-            ['refuse', 'Refusé']
-          ],
-          get('status'),
-          'Statut'
-        ) +
-        `<label><span class="sr-only">Mois</span><input class="field font-semibold" type="month" name="mois" value="${e(get('mois'))}"></label>`
+    const accepte = donsAnnee.filter((x) => x.status === 'accepte').length;
+    const enAttente = donsAnnee.filter((x) => x.status === 'en_attente').length;
+    const refuse = donsAnnee.filter((x) => x.status === 'refuse').length;
+    const collecte = somme(d.amount);
+    const evolution = growth(collecte, somme(d.amountPrev));
+    let moyenne = 0;
+    if (accepte > 0) moyenne = collecte / accepte;
+    const chiffres = kpis([
+      kpi('Total Donations', n(total), 'Dons reçus en ' + y, 'gift'),
+      kpi('Total Collecté', dh(collecte), 'Dons acceptés en ' + y, 'wallet', evolution),
+      kpi('Don moyen', dh(moyenne), 'Par don accepté', 'scale'),
+      kpi('En attente', n(enAttente), 'Dons à valider', 'clock')
+    ]);
+    const parts = [
+      ['Acceptés', accepte, BLEU],
+      ['En attente', enAttente, '#69B9EC'],
+      ['Refusés', refuse, '#A8D8F5']
+    ];
+
+    // ----- Bannière et boutons -----
+    const boutons =
+      btnLink('Ajouter un don', 'donation.html', 'btn--sun', 'plus') +
+      btnLink('Dons à valider', 'donations.html?status=en_attente', 'btn--ghost') +
+      btnExport('Exporter en Excel', 'excel', 'btn--ghost', 'sheet') +
+      btnExport('Exporter en CSV', 'csv', 'btn--ghost', 'file-down');
+    const sousTitre = 'Suivez chaque don, de la proposition à la validation.';
+    const entetePage = banner('Donations', sousTitre, 'don-alimentaire.jpg', boutons);
+
+    // ----- Filtres et tableau -----
+    const types = [['', 'Tous les types']].concat(catOptions());
+    const statuts = [
+      ['', 'Tous les statuts'],
+      ['en_attente', 'En attente'],
+      ['accepte', 'Accepté'],
+      ['refuse', 'Refusé']
+    ];
+    const listes =
+      select('type', types, get('type'), 'Type') +
+      select('status', statuts, get('status'), 'Statut') +
+      `<label><span class="sr-only">Mois</span><input class="field font-semibold" type="month" name="mois" value="${e(get('mois'))}"></label>`;
+    const registre = panel(
+      'Registre des donations',
+      'Les plus récentes en premier',
+      filters('Référence ou donateur', listes),
+      zoneListe()
     );
 
-    return app(
-      'donations',
-      'Donations',
-      u,
-      [
-        banner(
-          'Donations',
-          'Suivez chaque don, de la proposition à la validation.',
-          'don-alimentaire.jpg',
-          btnLink('Ajouter un don', 'donation.html', 'btn--sun', 'plus') +
-            btnLink('Dons à valider', 'donations.html?status=en_attente', 'btn--ghost') +
-            btnExport('Exporter en Excel', 'excel', 'btn--ghost', 'sheet') +
-            btnExport('Exporter en CSV', 'csv', 'btn--ghost', 'file-down')
-        ),
-        kpis(
-          kpi('Total Donations', n(total), `Dons reçus en ${y}`, 'gift'),
-          kpi('Total Collecté', dh(sum), `Dons acceptés en ${y}`, 'wallet', growth(sum, somme(d.amountPrev))),
-          kpi('Don moyen', dh(accepte ? sum / accepte : 0), 'Par don accepté', 'scale'),
-          kpi('En attente', n(en_attente), 'Dons à valider', 'clock')
-        ),
-        barreStatuts(
-          [
-            ['Acceptés', accepte, BLEU],
-            ['En attente', en_attente, '#69B9EC'],
-            ['Refusés', refuse, '#A8D8F5']
-          ],
-          total,
-          y
-        ),
-        panel(
-          'Registre des donations',
-          'Les plus récentes en premier',
-          search,
-          donationsTable(p.rows),
-          pager(p, 'donations')
-        ),
-        `<section class="grid xl:grid-cols-3 gap-5 sm:gap-6">${chart('monthly', 'Donations mensuelles', `Montants acceptés en ${y}`, 'h-[440px]', '', 'xl:col-span-2')}${breakdown(d, `Dons acceptés en ${y}`)}</section>`
-      ].join(''),
-      { data: d }
-    );
+    // ----- Graphiques -----
+    const graphique = chart('monthly', 'Donations mensuelles', 'Montants acceptés en ' + y, 'h-[440px]', '', 'xl:col-span-2');
+    const repartition = breakdown(d, 'Dons acceptés en ' + y);
+    const graphiques = `<section class="grid xl:grid-cols-3 gap-5 sm:gap-6">${graphique}${repartition}</section>`;
+
+    const contenuPage = entetePage + chiffres + barreStatuts(parts, total, y) + registre + graphiques;
+    return app('donations', 'Donations', u, contenuPage, d);
+  },
+
+  liste() {
+    const dons = trier(donsFiltres(), {
+      donateur: (d) => trouver('users', d.user_id).name,
+      reference: (d) => d.id,
+      type: (d) => cats()[d.category].name,
+      montant: (d) => d.amount,
+      date: (d) => d.created_at,
+      statut: (d) => d.status
+    });
+    const p = paginer(dons);
+    return tableauEtPages(donationsTable(p.rows, true), p, 'donations');
   },
 
   // Les fichiers respectent les filtres choisis.
   files: {
-    excel: () => excelDons(donsFiltres()),
-    csv: () => csvDons(donsFiltres())
+    excel() {
+      return excelDons(donsFiltres());
+    },
+    csv() {
+      return csvDons(donsFiltres(), 'donations-' + aujourdhui());
+    }
   }
 });
 
@@ -127,10 +151,16 @@ page('donations', {
 function dateDonValide(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const jour = new Date(date + 'T00:00:00');
+  // Mois ou jour impossible, comme 2026-13-01
   if (isNaN(jour)) return false;
   // Le 31 février devient le 3 mars : la date relue n'est plus la même, donc elle est refusée.
   if (dateTexte(jour).slice(0, 10) !== date) return false;
   return date >= '2000-01-01' && date <= aujourdhui();
+}
+
+/** Donateur qui a cet email, ou undefined. */
+function donateurParEmail(email) {
+  return db().users.find((x) => x.role === 'client' && x.email === email.toLowerCase());
 }
 
 page('donation', {
@@ -143,80 +173,101 @@ page('donation', {
       flash('Ce don n’existe plus.', false);
       return go('donations.html');
     }
-    const { values, errors: err } = saisie();
-    // ?donor=… choisit le donateur à l'avance.
-    const donor = trouver('users', row ? row.user_id : get('donor'));
-    // Valeurs de départ, puis celles du don existant (row), puis la dernière saisie (values)
-    const v = {
-      email: donor && donor.role === 'client' ? donor.email : '',
+
+    // Textes et valeurs de départ d'un nouveau don
+    let onglet = 'Nouveau don';
+    let titreFiche = 'Nouveau don';
+    let texte = 'Enregistrez un don reçu au siège, par virement ou en main propre.';
+    // donation.html?donor=12 choisit le donateur à l'avance.
+    let donor = trouver('users', get('donor'));
+    let v = {
+      email: '',
       category: Object.keys(cats())[0],
       amount: '',
       method: 'virement',
       status: 'accepte',
       message: '',
-      ...row,
-      date: row ? row.created_at.slice(0, 10) : aujourdhui(),
-      ...values
+      date: aujourdhui()
     };
+    // Don existant : ses valeurs remplacent celles de départ.
+    if (row) {
+      onglet = 'Modifier un don';
+      titreFiche = 'Don DON-' + id;
+      texte = 'Le donateur est prévenu si le statut change.';
+      donor = trouver('users', row.user_id);
+      v = fusionner(v, row);
+      v.date = row.created_at.slice(0, 10);
+    }
+    if (donor && donor.role === 'client') v.email = donor.email;
+    // Formulaire refusé : on remet la dernière saisie.
+    const s = saisie();
+    const err = s.errors;
+    v = fusionner(v, s.values);
+
+    const statuts = [
+      ['accepte', 'Accepté'],
+      ['en_attente', 'En attente'],
+      ['refuse', 'Refusé']
+    ];
     return app(
       'donations',
-      id ? 'Modifier un don' : 'Nouveau don',
+      onglet,
       u,
-      formHead(
-        id ? `Don DON-${id}` : 'Nouveau don',
-        id
-          ? 'Le donateur est prévenu si le statut change.'
-          : 'Enregistrez un don reçu au siège, par virement ou en main propre.',
-        'donations.html',
-        'Toutes les donations'
-      ) +
+      formHead(titreFiche, texte, 'donations.html', 'Toutes les donations') +
         `
       <form method="post" data-aos="fade-up" class="card p-5 sm:p-8" novalidate>
         <div class="grid md:grid-cols-2 gap-5">
           ${input('Email du donateur', 'email', v.email, 'text', 'list="donor-list" data-donor-search autocomplete="off" placeholder="Tapez un nom ou un email"', err.email)}<datalist id="donor-list"></datalist>
           ${input('Montant ou valeur (DH)', 'amount', v.amount, 'number', 'min="1" step="1" inputmode="numeric"', err.amount)}
           ${choice('Type de don', 'category', catOptions(), v.category)}${choice('Remise', 'method', Object.entries(REMISES), v.method)}
-          ${input('Date du don', 'date', v.date, 'date', `max="${aujourdhui()}"`, err.date)}${choice(
-            'Statut',
-            'status',
-            [
-              ['accepte', 'Accepté'],
-              ['en_attente', 'En attente'],
-              ['refuse', 'Refusé']
-            ],
-            v.status
-          )}
+          ${input('Date du don', 'date', v.date, 'date', `max="${aujourdhui()}"`, err.date)}${choice('Statut', 'status', statuts, v.status)}
           <div class="md:col-span-2">${textarea('Message (facultatif)', 'message', v.message, 'maxlength="500"')}</div>
         </div>${formButtons('donations.html')}</form>`
     );
   },
 
+  verifier(v) {
+    const err = {};
+    if (!donateurParEmail(v.email)) err.email = 'Aucun donateur avec cet email. Choisissez une proposition de la liste.';
+    if (entier(v.amount, 1, 100000000) === null) err.amount = 'Indiquez un montant entier en dirhams.';
+    if (!dateDonValide(v.date)) err.date = 'Indiquez une date valide, au plus tard aujourd’hui.';
+    return err;
+  },
+
   send(v, u) {
     if (!u || u.role !== 'admin') return go('login.html?role=admin');
     const id = Number(get('id')) || 0;
-    const err = {};
-    const donor = db().users.find((x) => x.role === 'client' && x.email === v.email.toLowerCase());
-    if (!donor) err.email = 'Aucun donateur avec cet email. Choisissez une proposition de la liste.';
-    const amount = entier(v.amount, 1, 100000000);
-    if (amount === null) err.amount = 'Indiquez un montant entier en dirhams.';
-    if (!dateDonValide(v.date)) err.date = 'Indiquez une date valide, au plus tard aujourd’hui.';
-    if (Object.keys(err).length) return refuser(v, err);
+    const err = PAGE.verifier(v);
+    if (aDesErreurs(err)) return refuser(v, err);
+    const donor = donateurParEmail(v.email);
+    const amount = Number(v.amount);
+
+    // Valeur inconnue dans le formulaire : on prend un choix par défaut.
+    let category = v.category;
+    if (!cats()[category]) category = Object.keys(cats())[0];
+    let method = v.method;
+    if (!REMISES[method]) method = 'virement';
+    let status = v.status;
+    if (status !== 'accepte' && status !== 'refuse') status = 'en_attente';
 
     const saved = changer(() => {
-      const row = id ? trouver('donations', id) : null;
-      if (id && !row) return 0;
-      const status = ['accepte', 'refuse'].includes(v.status) ? v.status : 'en_attente';
+      let row = null;
+      if (id) {
+        row = trouver('donations', id);
+        if (!row) return 0;
+      }
       const changed = !row || row.status !== status;
       // L'heure d'origine est conservée quand le jour ne change pas.
-      const memeJour = row && row.created_at.startsWith(v.date);
+      let date = v.date + dateTexte().slice(10);
+      if (row && row.created_at.startsWith(v.date)) date = row.created_at;
       const data = {
         user_id: donor.id,
-        category: cats()[v.category] ? v.category : Object.keys(cats())[0],
-        amount,
-        method: REMISES[v.method] ? v.method : 'virement',
+        category: category,
+        amount: amount,
+        method: method,
         message: v.message.slice(0, 500),
-        status,
-        created_at: memeJour ? row.created_at : v.date + dateTexte().slice(10)
+        status: status,
+        created_at: date
       };
       // Statut changé : on note la date de la décision et l'administrateur qui l'a prise.
       if (status === 'en_attente') {
@@ -234,7 +285,8 @@ page('donation', {
       return numero;
     });
     if (!saved) flash('Ce don n’existe plus.', false);
-    else flash(id ? `Le don DON-${id} est à jour.` : `Le don DON-${saved} est enregistré.`);
+    else if (id) flash(`Le don DON-${id} est à jour.`);
+    else flash(`Le don DON-${saved} est enregistré.`);
     go('donations.html');
   }
 });

@@ -1,12 +1,9 @@
-/*
- * Mode clair ou sombre. Le choix est gardé dans localStorage, comme la langue.
- * Ce fichier est chargé dans <head> : la bonne couleur est posée avant l'affichage de la page.
- * Les couleurs du mode sombre sont dans css/theme.css.
- */
+
 
 /** Mode choisi : 'dark' ou 'light'. Première visite : clair. */
 function theme() {
-  return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+  if (localStorage.getItem('theme') === 'dark') return 'dark';
+  return 'light';
 }
 
 /** Applique le mode à toute la page, puis prévient les graphiques (interface/charts.js). */
@@ -23,7 +20,8 @@ function appliquerTheme() {
 
 /** Passe d'un mode à l'autre. */
 function changerTheme() {
-  localStorage.setItem('theme', theme() === 'dark' ? 'light' : 'dark');
+  if (theme() === 'dark') localStorage.setItem('theme', 'light');
+  else localStorage.setItem('theme', 'dark');
   appliquerTheme();
 }
 

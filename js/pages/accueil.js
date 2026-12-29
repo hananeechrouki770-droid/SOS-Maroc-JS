@@ -5,10 +5,20 @@ page('index', {
   show(u) {
     const d = chartData(statsYear());
     titre('Chaque enfant mérite une famille');
+    const sections =
+      sectionHero() +
+      sectionApercu(d) +
+      sectionVideo() +
+      sectionMissions() +
+      sectionVillages() +
+      sectionDon() +
+      sectionTransparence(d, u) +
+      sectionQuestions() +
+      sectionAppel();
     return `${EVITER}${INTRO}<div class="progress" aria-hidden="true"></div>
       <div class="shell">
         ${entete(u)}
-        <main id="contenu">${[sectionHero(), sectionApercu(d), sectionVideo(), sectionMissions(), sectionVillages(), sectionDon(), sectionTransparence(d, u), sectionQuestions(), sectionAppel()].join('')}</main>
+        <main id="contenu">${sections}</main>
         ${piedDePage(u)}
       </div>
       ${messageDuLogo()}${chatbotWindow()}`;
@@ -16,11 +26,13 @@ page('index', {
 
   // Le geste choisi est gardé pendant l'inscription ou la connexion ; il remplira le formulaire de don.
   send(values, u) {
-    const amount = entier(values.montant, 10, 1000000);
+    let amount = entier(values.montant, 10, 1000000);
     // Montant invalide : le champ restera vide.
-    garder('intent', { category: values.type, amount: amount === null ? '' : amount });
+    if (amount === null) amount = '';
+    garder('intent', { category: values.type, amount: amount });
     if (!u) go('register.html');
-    else go(u.role === 'client' ? 'client.html#don' : 'donation.html');
+    else if (u.role === 'client') go('client.html#don');
+    else go('donation.html');
   }
 });
 
@@ -55,31 +67,29 @@ const COMMONS = {
 page('credits', {
   show() {
     titre('Crédits photos');
+    let commons = '';
+    for (const texte in COMMONS) {
+      const adresse = 'https://commons.wikimedia.org/wiki/File:' + e(encodeURIComponent(COMMONS[texte]));
+      commons += `<a class="font-bold link" href="${adresse}">${texte}</a>, `;
+    }
+    let pexels = '';
+    for (const fichier in PEXELS) {
+      const numero = PEXELS[fichier];
+      pexels += `<li><a class="block card overflow-hidden" href="https://www.pexels.com/photo/${numero}/"><img class="w-full h-32 object-cover" src="assets/img/${fichier}.jpg" alt="" loading="lazy"><span class="block p-3 text-sm font-semibold">Photo ${numero}</span></a></li>`;
+    }
     return `${EVITER}<main id="contenu" class="shell max-w-[1100px] mx-auto px-5 sm:px-8 py-12">
       <div class="flex items-center justify-between gap-4"><a href="index.html"><img class="logo w-[180px] h-[54px]" src="assets/logo.png" alt="SOS VILLAGES, accueil"></a>${themeBouton()}</div>
       <h1 class="mt-12 text-4xl font-extrabold tracking-tight">Crédits photos</h1>
       <p class="mt-3 max-w-2xl text-muted leading-relaxed">Les personnes visibles sur les photos Pexels ne sont pas des bénéficiaires de SOS VILLAGES.</p>
       <h2 class="mt-10 text-xl font-extrabold">Wikimedia Commons</h2>
       <ul class="mt-3 space-y-2">
-        <li>Village d’Enfants SOS d’Ait Ourir, trois photos : ${Object.entries(COMMONS)
-          .map(
-            ([text, file]) =>
-              `<a class="font-bold link" href="https://commons.wikimedia.org/wiki/File:${e(encodeURIComponent(file))}">${text}</a>, `
-          )
-          .join(
-            ''
-          )}<bdi>راشراش</bdi>, <a class="underline" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (recadrées)</li>
+        <li>Village d’Enfants SOS d’Ait Ourir, trois photos : ${commons}<bdi>راشراش</bdi>, <a class="underline" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (recadrées)</li>
       </ul>
       <h2 class="mt-10 text-xl font-extrabold">Photos des villages</h2>
       <p class="mt-2 max-w-2xl text-muted leading-relaxed">Imzouren et El Jadida : <a class="font-bold link" href="https://www.sos-maroc.org/nos-villages-denfants/">site officiel de l’association</a>, © SOS Villages d’Enfants Maroc. Ait Ourir, Dar Bouazza, Agadir et Dakhla (image du projet en 3D) : source [À compléter].</p>
       <h2 class="mt-10 text-xl font-extrabold">Pexels</h2>
       <p class="mt-2 text-muted">Photos gratuites sous <a class="underline" href="https://www.pexels.com/license/">licence Pexels</a>.</p>
-      <ul class="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${Object.entries(PEXELS)
-        .map(
-          ([file, id]) =>
-            `<li><a class="block card overflow-hidden" href="https://www.pexels.com/photo/${id}/"><img class="w-full h-32 object-cover" src="assets/img/${file}.jpg" alt="" loading="lazy"><span class="block p-3 text-sm font-semibold">Photo ${id}</span></a></li>`
-        )
-        .join('')}</ul>
+      <ul class="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${pexels}</ul>
     </main>`;
   }
 });

@@ -152,9 +152,25 @@ function crc32(bytes) {
   let c = ~0;
   for (const b of bytes) {
     c ^= b;
-    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+    for (let k = 0; k < 8; k++) {
+      if (c & 1) c = (c >>> 1) ^ 0xedb88320;
+      else c = c >>> 1;
+    }
   }
   return ~c >>> 0;
+}
+
+/** Réunit deux objets dans un nouvel objet. Si un champ existe dans les deux, celui du second est gardé. */
+function fusionner(premier, second) {
+  const resultat = {};
+  for (const champ in premier) resultat[champ] = premier[champ];
+  for (const champ in second) resultat[champ] = second[champ];
+  return resultat;
+}
+
+/** Vérifie si un objet contient des erreurs : {} donne false, { email: '…' } donne true. */
+function aDesErreurs(erreurs) {
+  return Object.keys(erreurs).length > 0;
 }
 
 /** Texte sans accents ni majuscules, pour les recherches : « Leïla » et « leila » donnent le même résultat. */
@@ -190,7 +206,8 @@ const CHAMPS = {
     'decided_by'
   ],
   categories: ['code', 'name', 'icon', 'description', 'image', 'active'],
-  notifications: ['id', 'user_id', 'kind', 'ref_id', 'title', 'body', 'read_at', 'created_at']
+  notifications: ['id', 'user_id', 'kind', 'ref_id', 'title', 'body', 'read_at', 'created_at'],
+  villages: ['id', 'name', 'place', 'year', 'houses', 'status', 'description']
 };
 
 // Copie des données en mémoire. null : il faut les relire dans localStorage.
@@ -227,7 +244,16 @@ function db() {
   const lu = JSON.parse(texte);
   base = { ids: lu.ids };
   for (const liste in CHAMPS) {
-    base[liste] = lu[liste].map((ligne) => ligneVersObjet(ligne, CHAMPS[liste]));
+    base[liste] = [];
+    // Une liste absente (ancienne version du site) est lue comme une liste vide.
+    for (const ligne of lu[liste] || []) {
+      base[liste].push(ligneVersObjet(ligne, CHAMPS[liste]));
+    }
+  }
+  // Données créées avant l'ajout des villages : on les complète, sans rien effacer.
+  if (!base.ids.villages) {
+    ajouterNouveautes(base);
+    enregistrer();
   }
   return base;
 }
@@ -236,7 +262,10 @@ function db() {
 function enregistrer() {
   const aEcrire = { ids: base.ids };
   for (const liste in CHAMPS) {
-    aEcrire[liste] = base[liste].map((objet) => objetVersLigne(objet, CHAMPS[liste]));
+    aEcrire[liste] = [];
+    for (const objet of base[liste]) {
+      aEcrire[liste].push(objetVersLigne(objet, CHAMPS[liste]));
+    }
   }
   localStorage.setItem(CLE_BASE, JSON.stringify(aEcrire));
 }

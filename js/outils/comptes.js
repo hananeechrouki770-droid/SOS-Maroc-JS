@@ -1,23 +1,21 @@
-/*
- * Connexion et mots de passe.
- * Attention : sans serveur, cette protection sert à la démonstration. Une personne qui ouvre les outils du
- * navigateur peut lire et modifier localStorage. Un vrai site doit vérifier les droits sur un serveur.
- */
 
-/** Utilisateur connecté, ou null. La session dure jusqu'à la fermeture de l'onglet (sessionStorage). */
+//  * Connexion et mots de passe.
+
 function user() {
-  const id = sessionStorage.getItem('uid');
+  // La session est gardée dans localStorage, comme le demande l'énoncé.
+  const id = localStorage.getItem('uid');
   if (!id) return null;
   const u = trouver('users', id);
   if (u && u.status !== 'refuse') return u;
   // Compte supprimé ou refusé : la session est fermée.
-  sessionStorage.removeItem('uid');
+  localStorage.removeItem('uid');
   return null;
 }
 
 /** Page d'accueil selon le rôle. */
 function homeOf(u) {
-  return u.role === 'admin' ? 'dashboard.html' : 'client.html';
+  if (u.role === 'admin') return 'dashboard.html';
+  return 'client.html';
 }
 
 /** Octets écrits en hexadécimal : [10, 255] devient 0aff. */
@@ -51,7 +49,8 @@ async function hacher(password, sel) {
 async function motDePasseJuste(password, saved) {
   if (!saved) return false;
   const sel = saved.split(':')[0];
-  return (await hacher(password, sel)) === saved;
+  const nouveau = await hacher(password, sel);
+  return nouveau === saved;
 }
 
 /** Un compte existe-t-il déjà avec cet email ? sauf : compte à ignorer (celui qu'on modifie). */
@@ -144,9 +143,11 @@ const ABSENT = ['Cet élément n’existe plus.', false];
 /** Supprime un donateur, avec ses dons et ses notifications. */
 function supprimerDonateur(id) {
   if (!supprimer('users', (u) => u.id === id && u.role === 'client')) return ABSENT;
-  const sesDons = db()
-    .donations.filter((d) => d.user_id === id)
-    .map((d) => d.id);
+  // Identifiants de ses dons
+  const sesDons = [];
+  for (const don of db().donations) {
+    if (don.user_id === id) sesDons.push(don.id);
+  }
   supprimer('donations', (d) => d.user_id === id);
   supprimer('notifications', (x) => {
     if (x.user_id === id) return true;
@@ -177,21 +178,35 @@ function supprimerType(code) {
   return ['Type de don supprimé.', true];
 }
 
+function supprimerVillage(id) {
+  if (!supprimer('villages', (x) => x.id === id)) return ABSENT;
+  return ['Village supprimé.', true];
+}
+
 /** Accepte ou refuse un compte ou un don en attente. */
 function repondre(kind, id, ok, admin) {
-  const row = trouver(kind === 'compte' ? 'users' : 'donations', id);
+  let row = null;
+  if (kind === 'compte') row = trouver('users', id);
+  else row = trouver('donations', id);
   if (!row || row.status !== 'en_attente') return ['Cette demande a déjà été traitée.', false];
 
+  // ----- Un compte -----
   if (kind === 'compte') {
-    row.status = ok ? 'actif' : 'refuse';
+    if (ok) row.status = 'actif';
+    else row.status = 'refuse';
     announce(kind, id, ok);
-    return [ok ? 'Compte accepté. Le donateur est prévenu.' : 'Compte refusé.', true];
+    if (ok) return ['Compte accepté. Le donateur est prévenu.', true];
+    return ['Compte refusé.', true];
   }
-  row.status = ok ? 'accepte' : 'refuse';
+
+  // ----- Un don -----
+  if (ok) row.status = 'accepte';
+  else row.status = 'refuse';
   row.decided_at = dateTexte();
   row.decided_by = admin.id;
   announce(kind, id, ok);
-  return [ok ? 'Don accepté. Le donateur est prévenu.' : 'Don refusé. Le donateur est prévenu.', true];
+  if (ok) return ['Don accepté. Le donateur est prévenu.', true];
+  return ['Don refusé. Le donateur est prévenu.', true];
 }
 
 /** Traite un bouton de l'administrateur. Le code d'un type de don est un texte, les autres id sont des nombres. */
@@ -201,6 +216,7 @@ function decider(kind, id, decision, admin) {
     if (kind === 'compte') return supprimerDonateur(Number(id));
     if (kind === 'don') return supprimerDon(Number(id));
     if (kind === 'admin') return supprimerAdmin(Number(id), admin);
+    if (kind === 'village') return supprimerVillage(Number(id));
     return supprimerType(id);
   });
 }

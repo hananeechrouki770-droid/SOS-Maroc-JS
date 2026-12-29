@@ -30,7 +30,8 @@ function statsYear() {
 function parMois(rows, value) {
   const cases = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (const row of rows) {
-    cases[mois(row) - 1] += value ? value(row) : 1;
+    if (value) cases[mois(row) - 1] += value(row);
+    else cases[mois(row) - 1] += 1;
   }
   return cases;
 }
@@ -41,7 +42,8 @@ function regrouper(rows, key, value) {
   for (const row of rows) {
     const nom = key(row);
     if (!groupes[nom]) groupes[nom] = 0;
-    groupes[nom] += value ? value(row) : 1;
+    if (value) groupes[nom] += value(row);
+    else groupes[nom] += 1;
   }
   return groupes;
 }
@@ -104,6 +106,60 @@ function chartData(y) {
   };
 }
 
+/**
+ * Chiffres de la partie « Analyse des dons » du tableau de bord.
+ * periode : 'jour', 'semaine', 'mois' ou 'annee', comptée à partir du dernier don. type : code d'un type, ou ''.
+ */
+function analyserDons(periode, type) {
+  // Date du dernier don : la plus grande date de la liste
+  let fin = '';
+  for (const don of db().donations) {
+    const date = don.created_at.slice(0, 10);
+    if (date > fin) fin = date;
+  }
+  if (!fin) fin = aujourdhui();
+
+  // Premier jour de la période
+  let debut = fin;
+  if (periode === 'semaine') {
+    const d = new Date(fin + 'T00:00:00');
+    d.setDate(d.getDate() - 6);
+    debut = dateTexte(d).slice(0, 10);
+  }
+  if (periode === 'mois') debut = fin.slice(0, 7) + '-01';
+  if (periode === 'annee') debut = fin.slice(0, 4) + '-01-01';
+
+  let dons = db().donations.filter((d) => d.created_at.slice(0, 10) >= debut);
+  if (type) dons = dons.filter((d) => d.category === type);
+  const acceptes = dons.filter((d) => d.status === 'accepte');
+
+  // Nombre de dons pour chaque statut et chaque façon de remettre le don
+  const parStatut = regrouper(dons, (d) => d.status);
+  const parRemise = regrouper(dons, (d) => d.method);
+
+  // Sept cases, de lundi à dimanche. getDay() donne 0 pour dimanche.
+  const jours = [0, 0, 0, 0, 0, 0, 0];
+  for (const don of dons) {
+    const jour = new Date(don.created_at.slice(0, 10) + 'T00:00:00').getDay();
+    if (jour === 0) jours[6] += 1;
+    else jours[jour - 1] += 1;
+  }
+  return {
+    debut: debut,
+    fin: fin,
+    nombre: dons.length,
+    montant: somme(acceptes.map(montant)),
+    statuts: [parStatut.accepte || 0, parStatut.en_attente || 0, parStatut.refuse || 0],
+    remises: [parRemise.virement || 0, parRemise.especes || 0, parRemise.remise || 0],
+    jours: jours
+  };
+}
+
+/** Phrase affichée sous le titre de l'analyse. */
+function texteAnalyse(a) {
+  return `Du ${fdate(a.debut)} au ${fdate(a.fin)} : ${n(a.nombre)} dons, ${dh(a.montant)} acceptés`;
+}
+
 /** Dons faits entre deux dates (la seconde n'est pas comprise). */
 function donsEntre(from, to) {
   return db().donations.filter((d) => d.created_at >= from && d.created_at < to);
@@ -113,8 +169,14 @@ function donsEntre(from, to) {
 function meilleurs(acceptes) {
   const montants = regrouper(acceptes, (d) => d.user_id, montant);
   const nombres = regrouper(acceptes, (d) => d.user_id);
-  const premiers = plusGrandsDAbord(montants).slice(0, 5);
-  return premiers.map(([id, v]) => ({ ...trouver('users', id), v: v, c: nombres[id] }));
+  const premiers = [];
+  // Chaque ligne vaut [identifiant, montant].
+  for (const ligne of plusGrandsDAbord(montants).slice(0, 5)) {
+    const id = ligne[0];
+    const donateur = trouver('users', id);
+    premiers.push({ id: donateur.id, name: donateur.name, email: donateur.email, v: ligne[1], c: nombres[id] });
+  }
+  return premiers;
 }
 
 /** Chiffres d'un mois : montants, dons reçus, nouveaux donateurs, détail par jour et par type. */
@@ -138,13 +200,15 @@ function monthData(y, m) {
   }
 
   const amount = somme(daily);
+  let moyenne = 0;
+  if (acceptes.length > 0) moyenne = Math.round(amount / acceptes.length);
   const types = parType(acceptes);
   return {
     received: dons.length,
     accepted: acceptes.length,
     pending: dons.filter((d) => d.status === 'en_attente').length,
     amount: amount,
-    average: acceptes.length ? Math.round(amount / acceptes.length) : 0,
+    average: moyenne,
     newDonors: db().users.filter((u) => estClient(u) && u.created_at >= from && u.created_at < to).length,
     daily: daily,
     dayLabels: dayLabels,

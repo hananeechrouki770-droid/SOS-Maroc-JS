@@ -176,8 +176,12 @@ if (window.lucide) window.lucide.createIcons();
   }
 
   /* Formulaires : confirmation et protection contre le double envoi */
-  $$('form').forEach((form) =>
-    form.addEventListener('submit', (e) => {
+  // Un seul écouteur pour tous les formulaires, même ceux ajoutés par la recherche (délégation d'événements).
+  // true : il passe avant celui de outils/page.js.
+  document.addEventListener(
+    'submit',
+    (e) => {
+      const form = e.target;
       // Action à confirmer : l'envoi est arrêté et la question posée.
       if (form.dataset.confirm && !form.confirmed) {
         e.preventDefault();
@@ -191,8 +195,33 @@ if (window.lucide) window.lucide.createIcons();
             b.disabled = true;
           })
         );
-    })
+    },
+    true
   );
+
+  /* Erreurs en temps réel : les mêmes règles qu'à l'envoi (verifier, dans chaque page) */
+  function montrerErreur(champ, texte) {
+    const ancienne = document.getElementById(champ.name + '-err');
+    if (ancienne) ancienne.remove();
+    champ.classList.toggle('field--error', Boolean(texte));
+    champ.setAttribute('aria-invalid', String(Boolean(texte)));
+    if (!texte) return;
+    // Le message se place sous le champ, ou sous la boîte qui contient aussi le bouton œil.
+    let place = champ;
+    if (champ.parentElement.classList.contains('relative')) place = champ.parentElement;
+    place.insertAdjacentHTML('afterend', messageErreur(champ.name, window.t(texte)));
+  }
+  function verifierChamp(e) {
+    const champ = e.target;
+    const form = champ.form;
+    if (!form || !champ.name || !PAGE.verifier) return;
+    if (form.getAttribute('method') !== 'post' || form.dataset.form) return;
+    const erreurs = PAGE.verifier(lireFormulaire(form));
+    montrerErreur(champ, erreurs[champ.name]);
+  }
+  // Pendant la frappe, puis quand on quitte le champ
+  document.addEventListener('input', verifierChamp);
+  document.addEventListener('focusout', verifierChamp);
   // Retour en arrière du navigateur : les boutons redeviennent actifs.
   window.addEventListener('pageshow', (e) => {
     if (e.persisted)
@@ -203,6 +232,59 @@ if (window.lucide) window.lucide.createIcons();
 
   /* Boutons « Imprimer » */
   $$('[data-print]').forEach((btn) => btn.addEventListener('click', () => window.print()));
+})();
+
+/* ====================================================================== */
+
+/* Listes : recherche en temps réel, tri, pages et nombre de lignes, sans recharger la page */
+(function () {
+  'use strict';
+
+  const { $ } = window.SOS;
+
+  // Change l'adresse, puis affiche de nouveau la liste
+  function changerListe(params, ancre = '') {
+    const zone = $('#liste');
+    // Page sans zone de liste (dons d'un donateur) : elle est rechargée.
+    if (!zone) {
+      location.href = '?' + params + ancre;
+      return;
+    }
+    history.replaceState(null, '', '?' + params);
+    zone.innerHTML = traduirePage(PAGE.liste());
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  // Recherche et filtres : on attend 300 ms sans frappe avant de chercher (debouncing).
+  let attente;
+  document.addEventListener('input', (e) => {
+    const form = e.target.closest('[data-filtres]');
+    if (!form) return;
+    clearTimeout(attente);
+    attente = setTimeout(() => {
+      const params = new URLSearchParams(location.search);
+      new FormData(form).forEach((valeur, champ) => params.set(champ, valeur));
+      params.delete('page');
+      changerListe(params);
+    }, 300);
+  });
+
+  // 10, 25 ou 50 lignes par page
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-taille]')) return;
+    const params = new URLSearchParams(location.search);
+    params.set('taille', e.target.value);
+    params.delete('page');
+    changerListe(params, e.target.dataset.taille);
+  });
+
+  // Titres des colonnes et numéros de page
+  document.addEventListener('click', (e) => {
+    const lien = e.target.closest('#liste a[href^="?"]');
+    if (!lien) return;
+    e.preventDefault();
+    changerListe(new URLSearchParams(lien.getAttribute('href')));
+  });
 })();
 
 /* ====================================================================== */

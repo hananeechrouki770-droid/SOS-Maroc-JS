@@ -13,13 +13,15 @@ const EVITER = '<a class="skip-link" href="#contenu">Aller au contenu</a>';
 
 /** Liens des trois langues. La page et ses filtres restent les mêmes ; seul ?lang=… est ajouté. */
 function langLinks() {
-  return Object.entries(LANGUES)
-    .map(([code, name]) => {
-      const params = new URLSearchParams(location.search);
-      params.set('lang', code);
-      return `<a href="${e('?' + params)}" hreflang="${code}" lang="${code}"${code === lang() ? ' aria-current="true"' : ''}>${name}</a>`;
-    })
-    .join('');
+  let liens = '';
+  for (const code in LANGUES) {
+    const params = new URLSearchParams(location.search);
+    params.set('lang', code);
+    let actuelle = '';
+    if (code === lang()) actuelle = ' aria-current="true"';
+    liens += `<a href="${e('?' + params)}" hreflang="${code}" lang="${code}"${actuelle}>${LANGUES[code]}</a>`;
+  }
+  return liens;
 }
 
 /** Bouton avec un globe et le code de la langue ; il ouvre la liste (interface/interface.js). */
@@ -39,31 +41,69 @@ function themeLien() {
   return `<button type="button" class="nav-link w-full sm:hidden" data-theme-bouton>${ic('moon', 'theme-clair')}${ic('sun', 'theme-sombre')}<span class="theme-clair">Mode sombre</span><span class="theme-sombre">Mode clair</span></button>`;
 }
 
-/** Page connectée : barre latérale, barre du haut et contenu. */
-function app(active, title, u, content, { intro = false, data = null } = {}) {
+// Menus : nom de la page, icône, texte
+const MENU_ADMIN = [
+  ['dashboard', 'layout-dashboard', 'Dashboard'],
+  ['notifications', 'bell', 'Notifications'],
+  ['donors', 'heart-handshake', 'Donateurs'],
+  ['donations', 'hand-coins', 'Donations'],
+  ['categories', 'shapes', 'Types de dons'],
+  ['villages', 'map-pin', 'Villages'],
+  ['users', 'users', 'Utilisateurs'],
+  ['reports', 'chart-column', 'Rapports'],
+  ['settings', 'settings', 'Paramètres']
+];
+const MENU_DONATEUR = [
+  ['client', 'house', 'Mon espace'],
+  ['notifications', 'bell', 'Notifications'],
+  ['settings', 'settings', 'Mon profil']
+];
+
+/** Nombre de notifications non lues, dans une bulle. Elle est cachée s'il n'y en a pas. */
+function bulle(nombre, classes) {
+  let cache = '';
+  if (nombre === 0) cache = ' hidden';
+  return `<span class="count ${classes}" data-unread${cache}>${nombre}</span>`;
+}
+
+/** Liens du menu de gauche. active : la page affichée. */
+function liensDuMenu(menu, active, nonLues) {
+  let liens = '';
+  for (const ligne of menu) {
+    const nom = ligne[0];
+    let actuelle = '';
+    if (nom === active) actuelle = ' aria-current="page"';
+    let nombre = '';
+    if (nom === 'notifications') nombre = bulle(nonLues, 'ms-auto');
+    liens += `<li><a class="nav-link" href="${nom}.html"${actuelle}>${ic(ligne[1])}${ligne[2]}${nombre}</a></li>`;
+  }
+  return liens;
+}
+
+/**
+ * Page connectée : barre latérale, barre du haut et contenu.
+ * data : chiffres des graphiques. intro : true pour montrer l'écran d'ouverture.
+ */
+function app(active, title, u, content, data = null, intro = false) {
   titre(title);
   CHIFFRES = data;
-  const admin = u.role === 'admin',
-    count = unread(u.id);
-  const nav = admin
-    ? [
-        ['dashboard', 'layout-dashboard', 'Dashboard'],
-        ['notifications', 'bell', 'Notifications'],
-        ['donors', 'heart-handshake', 'Donateurs'],
-        ['donations', 'hand-coins', 'Donations'],
-        ['categories', 'shapes', 'Types de dons'],
-        ['users', 'users', 'Utilisateurs'],
-        ['reports', 'chart-column', 'Rapports'],
-        ['settings', 'settings', 'Paramètres']
-      ]
-    : [
-        ['client', 'house', 'Mon espace'],
-        ['notifications', 'bell', 'Notifications'],
-        ['settings', 'settings', 'Mon profil']
-      ];
-  const bubble = (classes) =>
-    `<span class="count ${classes}" data-unread${count ? '' : ' hidden'}>${count}</span>`;
-  return `${EVITER}${intro ? INTRO : ''}
+  const nonLues = unread(u.id);
+
+  // Ce qui change selon le rôle
+  let menu = MENU_DONATEUR;
+  let role = 'Donateur';
+  let recherche = '';
+  let classeLangue = 'lang--small ms-auto';
+  if (u.role === 'admin') {
+    menu = MENU_ADMIN;
+    role = 'Administrateur';
+    classeLangue += ' md:ms-0';
+    recherche = `<form class="relative hidden md:block w-full max-w-sm ms-auto" action="donors.html"><label><span class="sr-only">Rechercher un donateur</span>${ic('search', 'absolute start-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted')}<input class="field !ps-11" type="search" name="q" placeholder="Rechercher un donateur"></label></form>`;
+  }
+  let ouverture = '';
+  if (intro) ouverture = INTRO;
+
+  return `${EVITER}${ouverture}
   <div class="shell min-h-screen" data-poll>
     <div id="scrim" class="scrim fixed inset-0 z-40 bg-navy/50 backdrop-blur-sm lg:hidden"></div>
     <aside id="sidebar" class="sidebar fixed inset-y-0 start-0 z-50 flex flex-col w-[272px] bg-white border-e border-line overflow-y-auto">
@@ -72,7 +112,7 @@ function app(active, title, u, content, { intro = false, data = null } = {}) {
         <button id="menu-close" class="icon-btn lg:hidden" type="button" aria-label="Fermer le menu">${ic('x')}</button>
       </div>
       <nav class="px-4" aria-label="Navigation principale"><ul class="space-y-1">
-        ${nav.map(([k, icon, text]) => `<li><a class="nav-link" href="${k}.html"${k === active ? ' aria-current="page"' : ''}>${ic(icon)}${text}${k === 'notifications' ? bubble('ms-auto') : ''}</a></li>`).join('')}
+        ${liensDuMenu(menu, active, nonLues)}
       </ul></nav>
       <div class="mt-auto p-4">
         ${themeLien()}
@@ -84,11 +124,11 @@ function app(active, title, u, content, { intro = false, data = null } = {}) {
       <header class="topbar glass sticky top-0 z-30 border-b border-line"><div class="max-w-[1480px] mx-auto flex items-center gap-3 h-[76px] px-4 sm:px-6 xl:px-10">
         <button id="menu-open" class="icon-btn lg:hidden" type="button" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">${ic('menu')}</button>
         <p class="text-lg font-extrabold truncate">${title}</p>
-        ${admin ? `<form class="relative hidden md:block w-full max-w-sm ms-auto" action="donors.html"><label><span class="sr-only">Rechercher un donateur</span>${ic('search', 'absolute start-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted')}<input class="field !ps-11" type="search" name="q" placeholder="Rechercher un donateur"></label></form>` : ''}
-        ${langMenu('lang--small ms-auto' + (admin ? ' md:ms-0' : ''))}
+        ${recherche}
+        ${langMenu(classeLangue)}
         ${themeBouton('!hidden sm:!grid')}
-        <a href="notifications.html" class="icon-btn relative" aria-label="Notifications">${ic('bell')}${bubble('absolute -top-1.5 -end-1.5 ring-2 ring-white')}</a>
-        <a href="settings.html" class="flex items-center gap-3 rounded-2xl sm:ps-1 sm:pe-3 py-1 hover:bg-brand-soft transition" aria-label="Mon profil">${avatar(u.name)}<span class="hidden sm:block leading-tight"><b class="block text-sm font-bold">${e(u.name)}</b><span class="text-[13px] text-muted">${admin ? 'Administrateur' : 'Donateur'}</span></span></a>
+        <a href="notifications.html" class="icon-btn relative" aria-label="Notifications">${ic('bell')}${bulle(nonLues, 'absolute -top-1.5 -end-1.5 ring-2 ring-white')}</a>
+        <a href="settings.html" class="flex items-center gap-3 rounded-2xl sm:ps-1 sm:pe-3 py-1 hover:bg-brand-soft transition" aria-label="Mon profil">${avatar(u.name)}<span class="hidden sm:block leading-tight"><b class="block text-sm font-bold">${e(u.name)}</b><span class="text-[13px] text-muted">${role}</span></span></a>
       </div></header>
       <main id="contenu" class="max-w-[1480px] mx-auto px-4 sm:px-6 xl:px-10 py-6 sm:py-8 space-y-6 sm:space-y-7">${content}</main>
       <footer class="max-w-[1480px] mx-auto px-4 sm:px-6 xl:px-10 pb-8 text-[13.5px] text-muted">© ${new Date().getFullYear()} SOS VILLAGES</footer>
@@ -114,11 +154,22 @@ function authPage(title, image, quote, content) {
 
 /** Fin de chaque page : message après une action et fenêtre de confirmation. shown = false : la page va changer, le message est gardé pour la suivante. */
 function pied(shown) {
+  let message = null;
+  if (shown) message = reprendre('message');
+
   let text = '';
-  let ok = true;
-  const message = shown ? reprendre('message') : null;
-  if (message) [text, ok] = message;
-  return `<div id="toast" class="toast ${text ? 'is-open' : ''} ${ok ? '' : 'toast--error'}" role="status" aria-live="polite">${ic(ok ? 'circle-check' : 'circle-alert')}<span>${e(text)}</span></div>
+  let ouvert = '';
+  let erreur = '';
+  let icone = 'circle-check';
+  if (message) {
+    text = message.text;
+    ouvert = 'is-open';
+    if (!message.ok) {
+      erreur = 'toast--error';
+      icone = 'circle-alert';
+    }
+  }
+  return `<div id="toast" class="toast ${ouvert} ${erreur}" role="status" aria-live="polite">${ic(icone)}<span>${e(text)}</span></div>
   <dialog id="confirm" class="dialog" aria-labelledby="confirm-text">${house('circle-alert')}<p id="confirm-text" class="mt-4 text-lg font-bold leading-snug"></p>
     <div class="mt-6 flex justify-end gap-3"><button type="button" class="btn btn--line" data-no>Annuler</button><button type="button" class="btn btn--danger" data-yes></button></div></dialog>`;
 }

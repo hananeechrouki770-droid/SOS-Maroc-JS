@@ -1,6 +1,5 @@
-/* Contenu fixe de la page d'accueil : textes, villages, vidéos et contacts. */
-
-// Menu : ancre de la section => texte
+// les textes de l'accueil et les réponses du chatbot.
+// //
 const MENU = {
   '#initiative': 'En vidéo',
   '#missions': 'Nos missions',

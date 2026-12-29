@@ -4,8 +4,11 @@
  *   show  : fonction qui renvoie le HTML de la page
  *   send  : fonction appelée quand un formulaire est envoyé
  *   files : téléchargements proposés par les boutons data-export
+ *   verifier : renvoie les erreurs d'un formulaire, pendant la saisie et à l'envoi
+ *   liste : tableau et pagination, affichés de nouveau à chaque recherche ou tri
+ *   apres : fonction appelée quand la page est affichée
  */
-
+//Le sel est un texte aléatoire ajouté au mot de passe avant le hachage. Grâce à lui, deux mots de passe identiques donnent deux empreintes différentes.
 let PAGE = null;
 // Chiffres lus ensuite par interface/charts.js
 let CHIFFRES = null;
@@ -33,12 +36,13 @@ function garder(key, value) {
 function reprendre(key) {
   const texte = sessionStorage.getItem(key);
   sessionStorage.removeItem(key);
-  return texte ? JSON.parse(texte) : null;
+  if (texte === null) return null;
+  return JSON.parse(texte);
 }
 
 /** Message affiché une fois sur la page suivante. */
 function flash(text, ok = true) {
-  garder('message', [text, ok]);
+  garder('message', { text: text, ok: ok });
 }
 
 /** Formulaire refusé : la page est rechargée avec la saisie et les erreurs. Les mots de passe ne sont pas gardés. */
@@ -65,17 +69,19 @@ function page(nom, options) {
   if (document.documentElement.dataset.page !== nom) return;
   PAGE = options;
   const html = contenu() || '';
-  const arabe = lang() === 'ar';
   document.documentElement.lang = lang();
-  // L'arabe se lit de droite à gauche et utilise une autre police.
-  document.documentElement.dir = arabe ? 'rtl' : 'ltr';
-  if (arabe)
+  document.documentElement.dir = 'ltr';
+  if (lang() === 'ar') {
+    // L'arabe se lit de droite à gauche et utilise une autre police.
+    document.documentElement.dir = 'rtl';
     document.head.insertAdjacentHTML(
       'beforeend',
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">'
     );
+  }
   const pageEntiere = html + pied(html !== '');
   document.body.insertAdjacentHTML('afterbegin', traduirePage(pageEntiere));
+  if (html && PAGE.apres) PAGE.apres();
 }
 
 /** HTML de la page, ou rien si le visiteur est envoyé vers une autre page. */
@@ -84,7 +90,10 @@ function contenu() {
   const u = user();
   const role = PAGE.role;
   // Page privée et visiteur non connecté : page de connexion
-  if (role && !u) return go(role === 'tous' ? 'login.html' : 'login.html?role=' + role);
+  if (role && !u) {
+    if (role === 'tous') return go('login.html');
+    return go('login.html?role=' + role);
+  }
   // Mauvais rôle : retour à son propre espace
   if (role && role !== 'tous' && u.role !== role) return go(homeOf(u));
   return PAGE.show(u);
@@ -93,27 +102,42 @@ function contenu() {
 /** Lit les champs d'un formulaire : { name: 'Salma', city: 'Rabat' }. */
 function lireFormulaire(form) {
   const values = {};
-  new FormData(form).forEach((valeur, champ) => {
-    const estTexte = typeof valeur === 'string' && !MOTS_DE_PASSE.includes(champ);
-    values[champ] = estTexte ? valeur.trim() : valeur;
+  const champs = new FormData(form);
+  champs.forEach((valeur, champ) => {
+    values[champ] = valeur;
+    // trim() enlève les espaces du début et de la fin.
+    if (typeof valeur === 'string' && !MOTS_DE_PASSE.includes(champ)) values[champ] = valeur.trim();
   });
   return values;
 }
 
 function seDeconnecter() {
-  sessionStorage.removeItem('uid');
+  localStorage.removeItem('uid');
   go('index.html');
 }
+
+// Liste où revenir après la suppression d'un élément depuis sa page de détails
+const LISTES = {
+  compte: 'donors.html',
+  don: 'donations.html',
+  type: 'categories.html',
+  admin: 'users.html',
+  village: 'villages.html'
+};
 
 /** Bouton Accepter, Refuser ou Supprimer d'un administrateur. */
 function envoyerDecision(values) {
   const u = user();
   if (!u || u.role !== 'admin') return go('login.html?role=admin');
-  const [text, ok] = decider(values.kind, values.id, values.decision, u);
-  flash(text, ok);
-  // La fiche d'un donateur supprimé n'existe plus : retour à la liste.
-  const donateurSupprime = ok && values.kind === 'compte' && values.decision === 'supprimer';
-  if (donateurSupprime && location.pathname.endsWith('donor.html')) go('donors.html');
+  // decider renvoie [message, réussite].
+  const reponse = decider(values.kind, values.id, values.decision, u);
+  const ok = reponse[1];
+  flash(reponse[0], ok);
+  // La fiche d'un élément supprimé n'existe plus : retour à la liste.
+  const supprime = ok && values.decision === 'supprimer';
+  const surDetails = location.pathname.endsWith('details.html');
+  const surDonateur = location.pathname.endsWith('donor.html') && values.kind === 'compte';
+  if (supprime && (surDetails || surDonateur)) go(LISTES[values.kind]);
   else go(location.href);
 }
 

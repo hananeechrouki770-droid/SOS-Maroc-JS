@@ -200,8 +200,51 @@
     return colors;
   };
 
+  /* Analyse des dons (tableau de bord) : chiffres des filtres choisis */
+  let ANALYSE = null;
+  if (document.querySelector('[data-analyse]')) ANALYSE = analyserDons('annee', '');
+
+  // Graphique rond : circulaire (pie) ou anneau (doughnut)
+  const rond = (type, labels, data) => ({
+    type,
+    data: {
+      labels: labels.map((texte) => window.t(texte)),
+      datasets: [{ data, backgroundColor: [C.brand, C.sky, C.soft], borderColor: C.fond, borderWidth: 3 }]
+    },
+    options: {
+      interaction: { mode: 'nearest', intersect: true },
+      plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 16 } } }
+    }
+  });
+
   /* Définition de chaque graphique -------------------------------------------- */
   const CHARTS = {
+    // Statut des dons, en anneau
+    statuts: () => rond('doughnut', ['Accepté', 'En attente', 'Refusé'], ANALYSE.statuts),
+
+    // Façon de remettre le don, en cercle
+    remises: () => rond('pie', Object.values(REMISES), ANALYSE.remises),
+
+    // Dons par jour de la semaine, en radar
+    jours: () => ({
+      type: 'radar',
+      data: {
+        labels: ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'].map((texte) => window.t(texte)),
+        datasets: [line(t('Donations'), ANALYSE.jours, C.brand, { fill: true, backgroundColor: 'rgba(22,139,210,.24)', tension: 0 })]
+      },
+      options: {
+        scales: {
+          r: {
+            beginAtZero: true,
+            grid: { color: C.grid },
+            angleLines: { color: C.grid },
+            pointLabels: { color: C.ink },
+            ticks: { display: false }
+          }
+        }
+      }
+    }),
+
     // Dons par mois (tableau de bord et donations)
     monthly: () => ({
       type: 'bar',
@@ -387,6 +430,19 @@
     // Le graphique mensuel garde le choix Montant ou Nombre.
     const choix = document.querySelector('[data-series][aria-pressed="true"]');
     if (choix) choix.click();
+  });
+
+  /* Filtres de l'analyse : les trois graphiques et le texte changent sans recharger la page */
+  document.addEventListener('input', (e) => {
+    const form = e.target.closest('[data-analyse]');
+    if (!form) return;
+    ANALYSE = analyserDons(form.elements.periode.value, form.elements.type.value);
+    document.querySelector('[data-analyse-texte]').textContent = window.t(texteAnalyse(ANALYSE));
+    for (const nom of ['statuts', 'remises', 'jours']) {
+      if (!instances[nom]) continue;
+      instances[nom].data.datasets[0].data = ANALYSE[nom];
+      instances[nom].update();
+    }
   });
 
   /* Bascule Montant / Nombre du graphique mensuel ------------------------------ */
