@@ -29,6 +29,16 @@ function langMenu(classes = '') {
   </div>`;
 }
 
+/** Bouton lune ou soleil (outils/theme.js). css/theme.css n'affiche que l'icône utile. */
+function themeBouton(classes = '') {
+  return `<button type="button" class="icon-btn ${classes}" data-theme-bouton aria-label="Changer entre le mode clair et le mode sombre">${ic('moon', 'theme-clair')}${ic('sun', 'theme-sombre')}</button>`;
+}
+
+/** Le même choix, écrit en toutes lettres dans les menus du téléphone. */
+function themeLien() {
+  return `<button type="button" class="nav-link w-full sm:hidden" data-theme-bouton>${ic('moon', 'theme-clair')}${ic('sun', 'theme-sombre')}<span class="theme-clair">Mode sombre</span><span class="theme-sombre">Mode clair</span></button>`;
+}
+
 /** Page connectée : barre latérale, barre du haut et contenu. */
 function app(active, title, u, content, { intro = false, data = null } = {}) {
   titre(title);
@@ -65,6 +75,7 @@ function app(active, title, u, content, { intro = false, data = null } = {}) {
         ${nav.map(([k, icon, text]) => `<li><a class="nav-link" href="${k}.html"${k === active ? ' aria-current="page"' : ''}>${ic(icon)}${text}${k === 'notifications' ? bubble('ms-auto') : ''}</a></li>`).join('')}
       </ul></nav>
       <div class="mt-auto p-4">
+        ${themeLien()}
         <a href="index.html" class="nav-link">${ic('globe')}Voir le site</a>
         <form method="post" data-form="sortie"><button class="nav-link w-full">${ic('log-out')}Se déconnecter</button></form>
       </div>
@@ -75,6 +86,7 @@ function app(active, title, u, content, { intro = false, data = null } = {}) {
         <p class="text-lg font-extrabold truncate">${title}</p>
         ${admin ? `<form class="relative hidden md:block w-full max-w-sm ms-auto" action="donors.html"><label><span class="sr-only">Rechercher un donateur</span>${ic('search', 'absolute start-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted')}<input class="field !ps-11" type="search" name="q" placeholder="Rechercher un donateur"></label></form>` : ''}
         ${langMenu('lang--small ms-auto' + (admin ? ' md:ms-0' : ''))}
+        ${themeBouton('!hidden sm:!grid')}
         <a href="notifications.html" class="icon-btn relative" aria-label="Notifications">${ic('bell')}${bubble('absolute -top-1.5 -end-1.5 ring-2 ring-white')}</a>
         <a href="settings.html" class="flex items-center gap-3 rounded-2xl sm:ps-1 sm:pe-3 py-1 hover:bg-brand-soft transition" aria-label="Mon profil">${avatar(u.name)}<span class="hidden sm:block leading-tight"><b class="block text-sm font-bold">${e(u.name)}</b><span class="text-[13px] text-muted">${admin ? 'Administrateur' : 'Donateur'}</span></span></a>
       </div></header>
@@ -94,7 +106,7 @@ function authPage(title, image, quote, content) {
     </div>
     <main id="contenu" class="flex flex-col px-5 sm:px-10 py-8">
       <div class="flex items-center justify-between gap-4"><a href="index.html" aria-label="SOS VILLAGES, accueil"><img class="logo w-[180px] h-[54px]" src="assets/logo.png" alt="SOS VILLAGES" width="784" height="228"></a>
-        <div class="flex items-center gap-2 sm:gap-4">${langMenu('lang--small')}<a class="inline-flex items-center gap-2 min-h-[44px] text-sm font-bold link" href="index.html">${ic('arrow-left', 'w-4 h-4')}Retour au site</a></div>
+        <div class="flex items-center gap-2 sm:gap-4">${langMenu('lang--small')}${themeBouton()}<a class="inline-flex items-center gap-2 min-h-[44px] text-sm font-bold link" href="index.html">${ic('arrow-left', 'w-4 h-4')}Retour au site</a></div>
       </div>
       <div data-enter class="w-full max-w-[440px] m-auto py-10">${content}</div>
     </main></div>`;

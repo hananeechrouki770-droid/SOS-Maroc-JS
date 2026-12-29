@@ -28,7 +28,7 @@ page({
   show() {
     titre('Crédits photos');
     return `${EVITER}<main id="contenu" class="shell max-w-[1100px] mx-auto px-5 sm:px-8 py-12">
-      <a href="index.html"><img class="logo w-[180px] h-[54px]" src="assets/logo.png" alt="SOS VILLAGES, accueil"></a>
+      <div class="flex items-center justify-between gap-4"><a href="index.html"><img class="logo w-[180px] h-[54px]" src="assets/logo.png" alt="SOS VILLAGES, accueil"></a>${themeBouton()}</div>
       <h1 class="mt-12 text-4xl font-extrabold tracking-tight">Crédits photos</h1>
       <p class="mt-3 max-w-2xl text-muted leading-relaxed">Les personnes visibles sur les photos Pexels ne sont pas des bénéficiaires de SOS VILLAGES.</p>
       <h2 class="mt-10 text-xl font-extrabold">Wikimedia Commons</h2>

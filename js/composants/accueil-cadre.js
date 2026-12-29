@@ -14,12 +14,14 @@ function entete(u) {
       <nav class="hidden xl:flex" aria-label="Navigation du site">${nav}</nav>
       <div class="flex items-center gap-2">
         ${langMenu('hidden sm:block')}
+        ${themeBouton('!hidden sm:!grid')}
         ${u ? `<a class="btn btn--primary !hidden sm:!inline-flex" href="${homeOf(u)}">${ic('layout-dashboard')}Mon espace</a>` : `<a class="btn btn--line !hidden md:!inline-flex" href="login.html">${ic('user-round')}Connexion</a>`}
         <a class="btn btn--sun" href="#dons">${ic('heart')}Faire un don</a>
         <button class="icon-btn xl:!hidden" type="button" data-popover="site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Menu">${ic('menu')}</button>
       </div>
       <nav id="site-menu" class="popover xl:hidden absolute right-0 left-0 top-[82px] flex flex-col p-3 bg-white rounded-3xl border border-line shadow-2xl" aria-label="Menu mobile">${nav}<a class="btn btn--primary mt-2" href="${u ? homeOf(u) : 'login.html'}">${u ? 'Mon espace' : 'Connexion'}</a>
         <div class="lang__row sm:hidden">${langLinks()}</div>
+        ${themeLien()}
       </nav>
     </div>
   </header>`;

@@ -1,0 +1,74 @@
+/* Mode sombre. js/outils/theme.js pose data-theme="dark" sur <html>.
+   Ce fichier ne sert qu'à l'écran (media="screen") : l'impression reste claire. */
+
+/* Bouton : la lune en mode clair, le soleil en mode sombre */
+[data-theme="light"] .theme-sombre, [data-theme="dark"] .theme-clair { display: none; }
+
+/* Pendant le changement de mode (outils/theme.js) */
+.sans-transition, .sans-transition *, .sans-transition *::before, .sans-transition *::after { transition: none !important; }
+
+/* Couleurs : les mêmes noms que dans variables.css, avec d'autres valeurs */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --fond: #0b1b29;
+  --surface: #10263a;
+  --navy: #e8f3fb;
+  --muted: #a6c3d7;
+  --mist: #142d43;
+  --soft: #17364f;
+  --pastel: #2f6085;
+  --line: #21435d;
+  --rouge: #ffa39c;
+  --shadow-sm: 0 6px 20px -10px rgba(0, 0, 0, .5);
+  --shadow-lg: 0 24px 44px -20px rgba(0, 0, 0, .75);
+}
+/* Sur une photo ou un fond bleu, les boutons blancs gardent leur texte foncé. */
+[data-theme="dark"] :is(.on-dark, .btn--light) { --navy: #123f5f; }
+
+/* Page, puis tout ce qui est blanc en mode clair */
+[data-theme="dark"] body { background: var(--fond); }
+[data-theme="dark"] :is(.bg-white, .card, .choice, .choice > span, .field, .icon-btn, .btn--line, .btn--danger, .toast, .dialog, .tile--ask, .amount, .ask, .orbit__btn, .chat, .lang__list, .footer, .village__photo figcaption, .years button::before) { background-color: var(--surface); }
+[data-theme="dark"] .years button::before { background: var(--surface); }
+[data-theme="dark"] .glass { background: rgba(11, 27, 41, .82); }
+[data-theme="dark"] .text-navy { color: var(--navy); }
+[data-theme="dark"] .ring-white { --tw-ring-color: var(--fond); }
+
+/* Boutons et champs */
+[data-theme="dark"] :is(.field, .btn--line) { border-color: var(--pastel); }
+[data-theme="dark"] :is(.ask, .chat__form) input { background: transparent; }
+[data-theme="dark"] :is(.field, .ask input, .chat__form input)::placeholder { color: #8fb0c6; }
+[data-theme="dark"] .icon-btn:hover { background-color: var(--soft); border-color: var(--pastel); color: var(--sky); }
+[data-theme="dark"] :is(.icon-btn--go, .icon-btn--go:hover) { background-color: var(--brand); border-color: var(--brand); color: #fff; }
+[data-theme="dark"] .amount:has(:checked) { background-color: var(--brand); }
+[data-theme="dark"] .years [aria-selected="true"]::before { background: var(--brand); }
+[data-theme="dark"] :is(.segmented, .tabs, .meter, .intro__bar) { background: var(--soft); }
+[data-theme="dark"] :is(.segmented button[aria-pressed="true"], .tabs a[aria-current]) { background: var(--pastel); color: #fff; }
+
+/* Texte bleu : plus clair, pour rester lisible */
+[data-theme="dark"] :is(.text-brand, .years [aria-selected="true"] b, .asked button:hover, .icon-pick:has(:checked)) { color: var(--sky); }
+[data-theme="dark"] :is(.house, .badge svg, .nav-link svg, .lang__button svg, .footer__contact svg, .asked svg, .tile--ask svg) { color: var(--sky); }
+[data-theme="dark"] .house--solid svg { color: #fff; }
+
+/* Étiquettes, erreurs et suppressions */
+[data-theme="dark"] .badge { background: var(--soft); color: var(--navy); }
+[data-theme="dark"] .badge--wait { background: transparent; }
+[data-theme="dark"] :is(.btn--danger, .icon-btn--danger, .icon-btn--danger:hover, .toast--error, .alert, [class*="A32D28"]) { color: var(--rouge); }
+[data-theme="dark"] :is(.btn--danger, .icon-btn--danger:hover, .toast--error) { border-color: #7d3b3b; }
+[data-theme="dark"] :is(.btn--danger:hover, .icon-btn--danger:hover, .alert) { background-color: #3d2228; }
+
+/* Tableaux et notifications */
+[data-theme="dark"] :is(.table th, .table tbody tr:hover) { background: var(--mist); }
+[data-theme="dark"] .table td { border-color: var(--line); }
+[data-theme="dark"] .card--new { background: linear-gradient(100deg, var(--soft), var(--surface) 45%); }
+[data-theme="dark"] .card--hover:hover { border-color: var(--pastel); }
+
+/* Accueil */
+[data-theme="dark"] .orbit-section { background: linear-gradient(180deg, var(--fond) 0, var(--fond) 22%, var(--soft) 100%); }
+[data-theme="dark"] .steps li > span { border-color: var(--fond); }
+[data-theme="dark"] .orbit__card { background: #123f5f; }
+[data-theme="dark"] .chat__msg--me { background: #1b6699; }
+[data-theme="dark"] .skip-link { background: var(--brand); }
+[data-theme="dark"] .intro { background: var(--fond); }
+
+/* Le logo a des lettres bleues sur fond blanc : il garde une plaque blanche. */
+[data-theme="dark"] :is(.logo, .intro__logo, .footer__logo img) { mix-blend-mode: normal; padding: 5px 9px; border-radius: 12px; background: #fff; }

@@ -39,14 +39,20 @@
   const best = (list) => list.indexOf(Math.max(...list));
 
   /* Palette du site : bleu frais et blanc pur */
-  const C = {
+  const CLAIR = {
     brand: '#168BD2',
     soft: '#A8D8F5',
     sky: '#69B9EC',
     navy: '#123F5F',
     ink: '#3F6480',
-    grid: '#D9EEFC'
+    grid: '#D9EEFC',
+    fond: '#FFFFFF'
   };
+  // Mode sombre : seules ces couleurs changent.
+  const SOMBRE = { soft: '#2F6085', navy: '#E8F3FB', ink: '#A6C3D7', grid: '#21435D', fond: '#10263A' };
+  const C = {};
+  const choisirCouleurs = () => Object.assign(C, CLAIR, theme() === 'dark' ? SOMBRE : {});
+  choisirCouleurs();
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Formats : 2,450 / 2,450 DH / 450K ou 1.2M sur les axes
@@ -79,7 +85,7 @@
   D.interaction = { mode: 'index', intersect: false };
   D.plugins.legend.display = false;
   Object.assign(D.plugins.tooltip, {
-    backgroundColor: C.navy,
+    backgroundColor: '#123F5F',
     padding: 12,
     cornerRadius: 12,
     titleFont: { size: 13, weight: 700 },
@@ -159,8 +165,8 @@
         pointHoverRadius: 6,
         pointBackgroundColor: color,
         pointHoverBackgroundColor: color,
-        pointBorderColor: '#fff',
-        pointHoverBorderColor: '#fff',
+        pointBorderColor: C.fond,
+        pointHoverBorderColor: C.fond,
         pointHoverBorderWidth: 2,
         pointStyle: 'circle'
       },
@@ -367,6 +373,21 @@
   /* Attend la fin de l'intro pour que l'animation des graphiques soit vue. */
   const intro = document.getElementById('intro');
   setTimeout(start, intro && !reduced ? 1900 : 350);
+
+  /* Mode clair ou sombre : les graphiques déjà affichés sont redessinés avec les nouvelles couleurs. */
+  document.addEventListener('theme', () => {
+    choisirCouleurs();
+    D.color = C.ink;
+    canvases.forEach((canvas) => {
+      const chart = instances[canvas.dataset.chart];
+      if (!chart) return;
+      chart.destroy();
+      render(canvas);
+    });
+    // Le graphique mensuel garde le choix Montant ou Nombre.
+    const choix = document.querySelector('[data-series][aria-pressed="true"]');
+    if (choix) choix.click();
+  });
 
   /* Bascule Montant / Nombre du graphique mensuel ------------------------------ */
   document.querySelectorAll('[data-series]').forEach((btn) => {
