@@ -1,5 +1,5 @@
 /*
- * Moteur des pages. Chaque fichier de js/pages appelle page({ … }) avec :
+ * Moteur des pages. Chaque page appelle page(nom, { … }), avec son nom (data-page dans le HTML) et :
  *   role  : 'admin', 'client' ou 'tous' (connecté) ; rien pour une page publique
  *   show  : fonction qui renvoie le HTML de la page
  *   send  : fonction appelée quand un formulaire est envoyé
@@ -60,7 +60,9 @@ function saisie() {
 }
 
 /** Vérifie les droits, fabrique le HTML, le traduit et l'affiche. */
-function page(options) {
+function page(nom, options) {
+  // Un fichier de js/pages contient parfois deux pages : seule celle du HTML (data-page) est affichée.
+  if (document.documentElement.dataset.page !== nom) return;
   PAGE = options;
   const html = contenu() || '';
   const arabe = lang() === 'ar';
@@ -135,7 +137,7 @@ document.addEventListener('submit', async (ev) => {
   }
 });
 
-/* Téléchargements : boutons « Exporter en Excel » et « Rapport Word » */
+/* Téléchargements : boutons « Exporter en Excel », « Exporter en CSV » et « Rapport Word » */
 document.addEventListener('click', (ev) => {
   const bouton = ev.target.closest('[data-export]');
   if (bouton) PAGE.files[bouton.dataset.export]();

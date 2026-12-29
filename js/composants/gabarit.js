@@ -22,7 +22,7 @@ function langLinks() {
     .join('');
 }
 
-/** Bouton avec un globe et le code de la langue ; il ouvre la liste (interface/navigation.js). */
+/** Bouton avec un globe et le code de la langue ; il ouvre la liste (interface/interface.js). */
 function langMenu(classes = '') {
   return `<div class="lang ${classes}"><button type="button" class="lang__button" data-popover="lang-menu" aria-expanded="false" aria-controls="lang-menu" aria-label="Choisir la langue">${ic('globe')}<span>${lang().toUpperCase()}</span>${ic('chevron-down', 'lang__arrow')}</button>
     <div id="lang-menu" class="popover lang__list">${langLinks()}</div>

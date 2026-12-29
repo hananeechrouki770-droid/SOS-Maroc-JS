@@ -1,3 +1,99 @@
+/* Tableau de bord de l'administrateur. */
+
+page('dashboard', {
+  role: 'admin',
+
+  show(u) {
+    const { users, donations } = db();
+    const y = statsYear();
+    const d = chartData(y);
+    const donors = users.filter(estClient).length;
+    const joined = somme(d.newDonors);
+    const gifts = somme(d.count);
+    const sum = somme(d.amount);
+    const waiting = users
+      .filter((x) => x.role === 'client' && x.status === 'en_attente')
+      .sort((a, b) => b.id - a.id);
+    const recent = [...donations].sort((a, b) => b.id - a.id).slice(0, 6);
+    const now = new Date();
+    // Bouton Montant / Nombre du graphique mensuel (interface/charts.js)
+    const unit =
+      '<div class="segmented" role="group" aria-label="Unité du graphique"><button type="button" data-series="amount" aria-pressed="true">Montant</button><button type="button" data-series="count" aria-pressed="false">Nombre</button></div>';
+
+    return app(
+      'dashboard',
+      'Dashboard',
+      u,
+      [
+        banner(
+          'Bienvenue dans votre espace SOS VILLAGES',
+          'Ensemble, construisons un avenir meilleur pour chaque enfant.',
+          'sos-ait-ourir-portail.jpg',
+          btnLink('Voir les demandes', 'notifications.html', 'btn--sun') +
+            btnLink(
+              'Statistiques du mois',
+              `reports.html?mois=${now.getMonth() + 1}&annee=${now.getFullYear()}`,
+              'btn--ghost'
+            ),
+          'center 55%'
+        ),
+        kpis(
+          kpi(
+            'Total Donateurs',
+            n(donors),
+            `${n(joined)} nouveaux en ${y}`,
+            'heart-handshake',
+            growth(donors, donors - joined)
+          ),
+          kpi(
+            'Total Donations',
+            n(gifts),
+            `Dons reçus en ${y}`,
+            'gift',
+            growth(gifts, donations.filter((x) => annee(x) === y - 1).length)
+          ),
+          kpi('Total Collecté', dh(sum), `Dons acceptés en ${y}`, 'wallet', growth(sum, somme(d.amountPrev))),
+          kpi(
+            'En attente',
+            n(donations.filter((x) => x.status === 'en_attente').length),
+            'Dons à valider',
+            'clock'
+          )
+        ),
+        // Comptes à valider : affiché seulement s'il y en a
+        waiting.length
+          ? `<section data-aos="fade-up" class="card card--new p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-extrabold">Nouveaux donateurs à valider</h2>
+            <p class="mt-1 text-sm text-muted">${n(waiting.length)} compte${waiting.length > 1 ? 's' : ''} en attente</p>
+          </div>${btnLink('Tous les comptes', 'donors.html?status=en_attente', 'btn--line')}
+        </div>
+        <ul class="divide-y divide-line">${waiting
+          .slice(0, 4)
+          .map(
+            (a) =>
+              `<li class="flex flex-wrap items-center justify-between gap-4 py-3.5">${person(a.name, `${a.city}, ${ago(a.created_at).toLowerCase()}`)}${decide('compte', a.id, a.name)}</li>`
+          )
+          .join('')}</ul>
+      </section>`
+          : '',
+        `<section class="grid xl:grid-cols-3 gap-5 sm:gap-6">${chart('monthly', 'Donations mensuelles', `Mois par mois en ${y}`, 'h-[440px]', unit, 'xl:col-span-2')}${breakdown(d, `Dons acceptés en ${y}`)}</section>`,
+        `<section class="grid lg:grid-cols-2 gap-5 sm:gap-6">${chart('annual', 'Donations annuelles', 'Montants acceptés, en dirhams', 'h-[260px]')}${chart('donorGrowth', 'Croissance des donateurs', `Total des inscrits en ${y}`, 'h-[260px]')}</section>`,
+        panel(
+          'Dernières donations',
+          'Acceptez ou refusez directement ici',
+          btnLink('Toutes les donations', 'donations.html', 'btn--line'),
+          donationsTable(recent)
+        )
+      ].join(''),
+      { intro: true, data: d }
+    );
+  }
+});
+
+/* ====================================================================== */
+
 /* Rapports : l'année entière, ou un mois avec ?annee=…&mois=… */
 
 /** Période choisie dans l'adresse. mois = 0 : toute l'année. */
@@ -121,7 +217,7 @@ function rapportAnnee(y, d) {
   ].join('');
 }
 
-page({
+page('reports', {
   role: 'admin',
 
   show(u) {
@@ -152,7 +248,7 @@ page({
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">${m ? `${MOIS[m - 1]} ${y}` : `Année ${y}`}</h1>
           <p class="mt-2 text-muted">${m ? 'Tout ce qui est entré pendant ce mois.' : 'Choisissez un mois pour voir son détail.'}</p>
         </div>
-        <div class="flex flex-wrap gap-3 no-print">${btnExport('Rapport Word', 'word', 'btn--primary', 'file-text')}${btnExport('Exporter en Excel', 'excel', 'btn--primary', 'sheet')}<button type="button" class="btn btn--line" data-print>${ic('printer')}Imprimer</button></div>
+        <div class="flex flex-wrap gap-3 no-print">${btnExport('Rapport Word', 'word', 'btn--primary', 'file-text')}${btnExport('Exporter en Excel', 'excel', 'btn--primary', 'sheet')}${btnExport('Exporter en CSV', 'csv', 'btn--primary', 'file-down')}<button type="button" class="btn btn--line" data-print>${ic('printer')}Imprimer</button></div>
       </div>
       <nav data-enter class="card p-3 sm:p-4 flex flex-wrap items-center gap-3 no-print" aria-label="Période">
         <form method="get">${m ? `<input type="hidden" name="mois" value="${m}">` : ''}<label><span class="sr-only">Année</span><select class="field font-bold !w-auto" name="annee" data-autosubmit>${years.map((x) => `<option${x === y ? ' selected' : ''}>${x}</option>`).join('')}</select></label></form>
@@ -163,7 +259,7 @@ page({
     );
   },
 
-  // Les deux fichiers concernent la période affichée.
+  // Les fichiers concernent la période affichée. Le CSV contient la liste des dons.
   files: {
     word: () => {
       const { y, m } = periode();
@@ -172,6 +268,11 @@ page({
     excel: () => {
       const { y, m } = periode();
       return rapportExcel(y, m);
+    },
+    csv: () => {
+      const { y, m } = periode();
+      const r = rapport(y, m);
+      return csvDons(donsEntre(r.from, r.to), r.file);
     }
   }
 });

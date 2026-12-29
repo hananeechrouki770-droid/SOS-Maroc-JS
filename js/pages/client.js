@@ -109,7 +109,7 @@ function mesDons(dons) {
   return `<div id="mes-dons" class="scroll-mt-24">${panel('Mes dons', 'L’historique de vos gestes', '', dons.length ? table : emptyState('gift', 'Votre premier don apparaîtra ici.'), dons.length ? pager(p, 'donations', '#mes-dons') : '')}</div>`;
 }
 
-page({
+page('client', {
   role: 'client',
 
   show(u) {
